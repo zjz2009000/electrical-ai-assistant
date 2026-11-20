@@ -75,13 +75,27 @@ public class CircuitTopologyService {
         SymbolDefinition symbol = symbolLibraryService.get(device.symbolId());
         List<String> terminals = symbol.terminals();
         if (terminals.size() == 2) {
-            connect(graph, device.tag() + "." + terminals.get(0), device.tag() + "." + terminals.get(1));
+            connectTerminals(graph, device, terminals.get(0), terminals.get(1));
             return;
         }
         if ("SELECTOR".equals(device.type())) {
-            connect(graph, device.tag() + ".C", device.tag() + ".L");
-            connect(graph, device.tag() + ".C", device.tag() + ".R");
+            connectTerminals(graph, device, "C", "L");
+            connectTerminals(graph, device, "C", "R");
+            return;
         }
+        if ("VFD".equals(device.type())) {
+            connectTerminals(graph, device, "RO_RUN_COM", "RO_RUN_NO");
+            connectTerminals(graph, device, "RO_FAULT_COM", "RO_FAULT_NO");
+            return;
+        }
+        if ("ANALOG_ISOLATOR".equals(device.type())) {
+            connectTerminals(graph, device, "IN+", "OUT+");
+            connectTerminals(graph, device, "IN-", "OUT-");
+        }
+    }
+
+    private void connectTerminals(Map<String, Set<String>> graph, DeviceSpec device, String left, String right) {
+        connect(graph, device.tag() + "." + left, device.tag() + "." + right);
     }
 
     private void connect(Map<String, Set<String>> graph, String left, String right) {
@@ -90,6 +104,6 @@ public class CircuitTopologyService {
     }
 
     private Boolean requiresAllTerminals(String type) {
-        return Set.of("MCCB", "CONTACTOR_MAIN", "OVERLOAD_MAIN", "MOTOR", "CONTACTOR_COIL", "RELAY_COIL", "OVERLOAD_NC", "OVERLOAD_NO", "DCS_DI", "DCS_DO").contains(type);
+        return Set.of("MCCB", "CONTACTOR_MAIN", "OVERLOAD_MAIN", "MOTOR", "CONTACTOR_COIL", "RELAY_COIL", "OVERLOAD_NC", "OVERLOAD_NO", "DCS_DI", "DCS_DO", "DCS_AO").contains(type);
     }
 }

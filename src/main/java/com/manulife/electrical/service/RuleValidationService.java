@@ -1,9 +1,20 @@
 package com.manulife.electrical.service;
 
-import com.manulife.electrical.model.*;
+import com.manulife.electrical.model.DeviceSpec;
+import com.manulife.electrical.model.DrawingSpec;
+import com.manulife.electrical.model.NetSpec;
+import com.manulife.electrical.model.Severity;
+import com.manulife.electrical.model.StartingMethod;
+import com.manulife.electrical.model.SymbolDefinition;
+import com.manulife.electrical.model.ValidationIssue;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 public class RuleValidationService {
@@ -19,12 +30,17 @@ public class RuleValidationService {
 
     public List<ValidationIssue> validate(DrawingSpec spec) {
         List<ValidationIssue> issues = new ArrayList<>();
-        try { templateLibraryService.get(spec.templateId()); } catch (IllegalArgumentException ex) { add(issues, "E000", Severity.BLOCKING, "templateId", ex.getMessage()); }
+        try {
+            templateLibraryService.get(spec.templateId());
+        } catch (IllegalArgumentException ex) {
+            add(issues, "E000", Severity.BLOCKING, "templateId", ex.getMessage());
+        }
         if (spec.ratedPowerKw() == null || spec.ratedPowerKw() <= 0) add(issues, "E001", Severity.BLOCKING, "ratedPowerKw", "电机额定功率必须大于0。");
         if (!Boolean.TRUE.equals(spec.localControl()) && !Boolean.TRUE.equals(spec.remoteControl())) add(issues, "E003", Severity.BLOCKING, "controlMode", "至少选择一种控制模式。");
         Map<String, DeviceSpec> devices = validateDevices(spec, issues);
         validateNets(spec, devices, issues);
         if (spec.startingMethod() == StartingMethod.DOL) validateDol(spec, issues);
+        if (spec.startingMethod() == StartingMethod.VFD) validateVfd(spec, issues);
         if (spec.openQuestions().stream().anyMatch(question -> question.severity() == Severity.BLOCKING)) add(issues, "E007", Severity.BLOCKING, "openQuestions", "存在未确认的阻断问题，只能生成工程预览。");
         return List.copyOf(issues);
     }
@@ -33,7 +49,11 @@ public class RuleValidationService {
         Map<String, DeviceSpec> devices = new LinkedHashMap<>();
         for (DeviceSpec device : spec.devices()) {
             if (devices.putIfAbsent(device.tag(), device) != null) add(issues, "E006", Severity.BLOCKING, "devices", "设备实例ID重复：" + device.tag());
-            try { symbolLibraryService.get(device.symbolId()); } catch (IllegalArgumentException ex) { add(issues, "E008", Severity.BLOCKING, "symbolId", ex.getMessage()); }
+            try {
+                symbolLibraryService.get(device.symbolId());
+            } catch (IllegalArgumentException ex) {
+                add(issues, "E008", Severity.BLOCKING, "symbolId", ex.getMessage());
+            }
         }
         return devices;
     }
@@ -44,6 +64,7 @@ public class RuleValidationService {
         for (NetSpec net : spec.nets()) {
             if (!numbers.add(net.netNumber())) add(issues, "E201", Severity.BLOCKING, "nets", "网络编号重复：" + net.netNumber());
             if (net.terminals() == null || net.terminals().size() < 2) add(issues, "E202", Severity.BLOCKING, "nets", "网络至少需要两个端子：" + net.netNumber());
+            if (net.terminals() == null) continue;
             for (String reference : net.terminals()) {
                 connected.add(reference);
                 validateTerminalReference(reference, devices, issues);
@@ -68,13 +89,17 @@ public class RuleValidationService {
         String terminal = reference.substring(separator + 1);
         if (EXTERNAL_NODES.contains(deviceId)) return;
         DeviceSpec device = devices.get(deviceId);
-        if (device == null) { add(issues, "E205", Severity.BLOCKING, "nets", "连接引用不存在的设备：" + deviceId); return; }
+        if (device == null) {
+            add(issues, "E205", Severity.BLOCKING, "nets", "连接引用不存在的设备：" + deviceId);
+            return;
+        }
         SymbolDefinition symbol = symbolLibraryService.get(device.symbolId());
         if (!symbol.terminals().contains(terminal)) add(issues, "E206", Severity.BLOCKING, "nets", "设备端子不存在：" + reference);
     }
 
     private boolean isRequiredTerminal(DeviceSpec device, String terminal) {
         if (device.type().startsWith("DCS")) return true;
+        if ("VFD".equals(device.type())) return Set.of("IN", "OUT", "PE").contains(terminal);
         return Set.of("MCCB", "CONTACTOR_MAIN", "OVERLOAD_MAIN", "MOTOR", "CONTACTOR_COIL", "RELAY_COIL", "OVERLOAD_NC", "OVERLOAD_NO").contains(device.type());
     }
 
@@ -93,9 +118,23 @@ public class RuleValidationService {
         if (Boolean.TRUE.equals(spec.remoteModeFeedback()) && Boolean.TRUE.equals(spec.localControl()) && Boolean.TRUE.equals(spec.remoteControl())) requireFunction(spec, issues, "REMOTE_MODE_CONTACT", "E110", "远方状态反馈缺少SA1独立辅助触点。");
     }
 
+    private void validateVfd(DrawingSpec spec, List<ValidationIssue> issues) {
+        requireFunction(spec, issues, "CONTROL_PROTECTION", "E121", "VFD控制回路缺少控制熔断器。");
+        if (Boolean.TRUE.equals(spec.emergencyStop())) requireFunction(spec, issues, "EMERGENCY_STOP", "E122", "VFD需求包含急停，但缺少急停常闭触点。");
+        if (Boolean.TRUE.equals(spec.remoteControl())) {
+            requireFunction(spec, issues, "REMOTE_RUN_RELAY_COIL", "E123", "VFD远程控制缺少KA1中间继电器线圈。");
+            requireFunction(spec, issues, "REMOTE_RUN_CONTACT", "E124", "VFD远程控制缺少KA1运行接点。");
+        }
+        if (Boolean.TRUE.equals(spec.fireInterlock())) requireFunction(spec, issues, "FIRE_STOP_CONTACT", "E125", "VFD消防联锁缺少KF1停止接点。");
+        if (Boolean.TRUE.equals(spec.runFeedback())) requireFunction(spec, issues, "VFD_RUN_FEEDBACK", "E126", "VFD缺少运行反馈DI。");
+        if (Boolean.TRUE.equals(spec.faultFeedback())) requireFunction(spec, issues, "VFD_FAULT_FEEDBACK", "E127", "VFD缺少故障反馈DI。");
+    }
+
     private void requireFunction(DrawingSpec spec, List<ValidationIssue> issues, String function, String code, String message) {
         if (spec.devices().stream().noneMatch(device -> function.equals(device.function()))) add(issues, code, Severity.BLOCKING, "devices", message);
     }
 
-    private void add(List<ValidationIssue> issues, String code, Severity severity, String field, String message) { issues.add(new ValidationIssue(code, severity, field, message)); }
+    private void add(List<ValidationIssue> issues, String code, Severity severity, String field, String message) {
+        issues.add(new ValidationIssue(code, severity, field, message));
+    }
 }
