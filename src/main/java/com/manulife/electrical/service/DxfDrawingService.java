@@ -1,30 +1,140 @@
 package com.manulife.electrical.service;
 
+import com.manulife.electrical.model.DeviceSpec;
 import com.manulife.electrical.model.DrawingSpec;
-import com.manulife.electrical.model.StartingMethod;
+import com.manulife.electrical.model.SymbolDefinition;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Set;
 
 @Service
 public class DxfDrawingService {
-    public String render(DrawingSpec s) {
-        StringBuilder d = new StringBuilder();
-        pair(d, 0, "SECTION"); pair(d, 2, "HEADER"); pair(d, 0, "ENDSEC");
-        pair(d, 0, "SECTION"); pair(d, 2, "ENTITIES");
-        line(d, 10, 20, 280, 20); rectangle(d, 60, 10, 90, 30); text(d, 68, 18, 4, "QF1");
-        line(d, 90, 20, 120, 20); rectangle(d, 120, 10, 155, 30); text(d, 127, 18, 4, s.startingMethod() == StartingMethod.VFD ? "VFD1" : "KM1");
-        int x = 155;
-        if (s.startingMethod() == StartingMethod.DOL) { line(d, 155, 20, 185, 20); rectangle(d, 185, 10, 220, 30); text(d, 193, 18, 4, "FR1"); x = 220; }
-        line(d, x, 20, 245, 20); circle(d, 260, 20, 15); text(d, 253, 18, 4, "M1");
-        text(d, 10, 48, 5, ascii(s.drawingNumber() + " " + s.loadTag()));
-        text(d, 10, 40, 4, ascii(s.voltageV() + "V " + s.ratedPowerKw() + "kW " + s.startingMethod()));
-        pair(d, 0, "ENDSEC"); pair(d, 0, "EOF");
-        return d.toString();
+
+    private static final Set<String> POWER_DEVICE_TYPES = Set.of("MCCB", "CONTACTOR", "OVERLOAD_RELAY", "VFD", "TERMINAL_BLOCK", "MOTOR");
+    private final SymbolLibraryService symbolLibraryService;
+
+    public DxfDrawingService(SymbolLibraryService symbolLibraryService) {
+        this.symbolLibraryService = symbolLibraryService;
     }
 
-    private void line(StringBuilder d, double x1, double y1, double x2, double y2) { pair(d,0,"LINE");pair(d,8,"WIRE");pair(d,10,x1);pair(d,20,y1);pair(d,11,x2);pair(d,21,y2); }
-    private void rectangle(StringBuilder d, double x1, double y1, double x2, double y2) { line(d,x1,y1,x2,y1);line(d,x2,y1,x2,y2);line(d,x2,y2,x1,y2);line(d,x1,y2,x1,y1); }
-    private void circle(StringBuilder d, double x, double y, double r) { pair(d,0,"CIRCLE");pair(d,8,"DEVICE");pair(d,10,x);pair(d,20,y);pair(d,40,r); }
-    private void text(StringBuilder d, double x, double y, double h, String text) { pair(d,0,"TEXT");pair(d,8,"TEXT");pair(d,10,x);pair(d,20,y);pair(d,40,h);pair(d,1,text); }
-    private void pair(StringBuilder d, int code, Object value) { d.append(code).append('\n').append(value).append('\n'); }
-    private String ascii(String value) { return value.replaceAll("[^\\x20-\\x7E]", "_"); }
+    public String render(DrawingSpec spec) {
+        StringBuilder dxf = new StringBuilder();
+        pair(dxf, 0, "SECTION");
+        pair(dxf, 2, "HEADER");
+        pair(dxf, 0, "ENDSEC");
+        renderBlocks(dxf);
+        pair(dxf, 0, "SECTION");
+        pair(dxf, 2, "ENTITIES");
+        rectangle(dxf, 0, 0, 420, 297, "BORDER");
+        text(dxf, 10, 282, 5, ascii(spec.drawingNumber() + " " + spec.loadTag()), "TEXT");
+
+        List<DeviceSpec> powerDevices = spec.devices().stream().filter(device -> POWER_DEVICE_TYPES.contains(device.type())).toList();
+        double x = 30;
+        double y = 190;
+        for (DeviceSpec device : powerDevices) {
+            SymbolDefinition symbol = symbolLibraryService.get(device.symbolId());
+            insert(dxf, symbol.blockName(), x, y, device.tag());
+            if (!"MOTOR".equals(device.type())) line(dxf, x + 24, y, x + 55, y, "WIRE");
+            x += 55;
+        }
+        text(dxf, 10, 15, 3, "ENGINEERING PREVIEW - NOT FOR CONSTRUCTION", "TEXT");
+        pair(dxf, 0, "ENDSEC");
+        pair(dxf, 0, "EOF");
+        return dxf.toString();
+    }
+
+    private void renderBlocks(StringBuilder dxf) {
+        pair(dxf, 0, "SECTION");
+        pair(dxf, 2, "BLOCKS");
+        blockRectangle(dxf, "QF_3P", 24, 18);
+        blockRectangle(dxf, "KM_COIL", 22, 12);
+        blockRectangle(dxf, "KM_NO", 18, 10);
+        blockRectangle(dxf, "FR_3P", 24, 18);
+        blockRectangle(dxf, "VFD", 34, 28);
+        blockRectangle(dxf, "TERMINAL", 8, 8);
+        blockRectangle(dxf, "DCS_DI", 26, 12);
+        blockRectangle(dxf, "DCS_DO", 26, 12);
+        blockCircle(dxf, "MOTOR_3P", 12);
+        pair(dxf, 0, "ENDSEC");
+    }
+
+    private void blockRectangle(StringBuilder dxf, String name, double width, double height) {
+        blockStart(dxf, name);
+        rectangle(dxf, 0, -height / 2, width, height / 2, "SYMBOL");
+        blockEnd(dxf);
+    }
+
+    private void blockCircle(StringBuilder dxf, String name, double radius) {
+        blockStart(dxf, name);
+        circle(dxf, radius, 0, radius, "SYMBOL");
+        blockEnd(dxf);
+    }
+
+    private void blockStart(StringBuilder dxf, String name) {
+        pair(dxf, 0, "BLOCK");
+        pair(dxf, 8, "0");
+        pair(dxf, 2, name);
+        pair(dxf, 70, 0);
+        pair(dxf, 10, 0);
+        pair(dxf, 20, 0);
+        pair(dxf, 30, 0);
+        pair(dxf, 3, name);
+        pair(dxf, 1, "");
+    }
+
+    private void blockEnd(StringBuilder dxf) {
+        pair(dxf, 0, "ENDBLK");
+        pair(dxf, 8, "0");
+    }
+
+    private void insert(StringBuilder dxf, String blockName, double x, double y, String tag) {
+        pair(dxf, 0, "INSERT");
+        pair(dxf, 8, "DEVICE");
+        pair(dxf, 2, blockName);
+        pair(dxf, 10, x);
+        pair(dxf, 20, y);
+        text(dxf, x, y - 18, 3, ascii(tag), "TEXT");
+    }
+
+    private void rectangle(StringBuilder dxf, double x1, double y1, double x2, double y2, String layer) {
+        line(dxf, x1, y1, x2, y1, layer);
+        line(dxf, x2, y1, x2, y2, layer);
+        line(dxf, x2, y2, x1, y2, layer);
+        line(dxf, x1, y2, x1, y1, layer);
+    }
+
+    private void line(StringBuilder dxf, double x1, double y1, double x2, double y2, String layer) {
+        pair(dxf, 0, "LINE");
+        pair(dxf, 8, layer);
+        pair(dxf, 10, x1);
+        pair(dxf, 20, y1);
+        pair(dxf, 11, x2);
+        pair(dxf, 21, y2);
+    }
+
+    private void circle(StringBuilder dxf, double x, double y, double radius, String layer) {
+        pair(dxf, 0, "CIRCLE");
+        pair(dxf, 8, layer);
+        pair(dxf, 10, x);
+        pair(dxf, 20, y);
+        pair(dxf, 40, radius);
+    }
+
+    private void text(StringBuilder dxf, double x, double y, double height, String value, String layer) {
+        pair(dxf, 0, "TEXT");
+        pair(dxf, 8, layer);
+        pair(dxf, 10, x);
+        pair(dxf, 20, y);
+        pair(dxf, 40, height);
+        pair(dxf, 1, value);
+    }
+
+    private void pair(StringBuilder dxf, Integer code, Object value) {
+        dxf.append(code).append('\n').append(value).append('\n');
+    }
+
+    private String ascii(String value) {
+        return value == null ? "" : value.replaceAll("[^\\x20-\\x7E]", "_");
+    }
 }

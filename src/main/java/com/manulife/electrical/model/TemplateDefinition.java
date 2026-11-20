@@ -1,0 +1,1 @@
+package com.manulife.electrical.model; import java.util.List; public record TemplateDefinition(String id,String name,StartingMethod startingMethod,String paperSize,String titleBlock,List<String> requiredSymbols,List<String> optionalSymbols) {}

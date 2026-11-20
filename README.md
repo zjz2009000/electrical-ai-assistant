@@ -1,68 +1,26 @@
-# Electrical AI Assistant MVP
+# Electrical AI Assistant v0.2
 
-这是一个可运行的电气工程 AI 辅助制图后端 MVP。当前实现聚焦于 380 V 电机控制回路，支持直接启动 DOL 和变频 VFD 两类模板。
-
-## 已实现
-
-- 中文自然语言需求解析，不依赖外部模型也可运行
-- 结构化 `DrawingSpec`
-- 阻断问题和规则校核
-- SVG 工程预览
-- ASCII DXF 导出，可用 AutoCAD 打开
-- DOL/VFD 模板
-- 就地/远程、急停、运行/故障/远方反馈、消防联锁等需求识别
-
-## 重要边界
-
-此版本是工程原型，不执行断路器额定值、分断能力、电缆截面、短路计算、保护配合或 SIL 安全设计。存在阻断问题时只能生成预览，不得签发施工图。
+新增企业模板、符号库和 DXF BLOCK：QF、KM、FR、MOTOR、TERMINAL、DCS DI/DO、VFD。端口 8090。
 
 ## 启动
-
-要求 Java 21 和 Maven 3.9+：
-
-```bash
-mvn spring-boot:run
+```powershell
+mvn clean spring-boot:run
 ```
 
-或 Docker：
-
-```bash
-docker build -t electrical-ai-assistant:0.1.0 .
-docker run --rm -p 8080:8080 electrical-ai-assistant:0.1.0
+## 查看模板和符号
+```powershell
+Invoke-RestMethod http://localhost:8090/api/v1/templates | ConvertTo-Json -Depth 10
+Invoke-RestMethod http://localhost:8090/api/v1/symbols | ConvertTo-Json -Depth 10
 ```
 
-## 1. 生成结构化设计
-
-```bash
-curl -s -X POST http://localhost:8080/api/v1/drawings/design \
-  -H 'Content-Type: application/json' \
-  --data-binary @examples/design-request.json > design-response.json
+## 完整测试
+```powershell
+$r=Invoke-RestMethod -Method Post -Uri http://localhost:8090/api/v1/drawings/design -ContentType 'application/json; charset=utf-8' -InFile .\examples\design-request.json
+$r.spec | ConvertTo-Json -Depth 20 | Set-Content .\spec.json -Encoding utf8
+Invoke-WebRequest -Method Post -Uri http://localhost:8090/api/v1/drawings/preview.svg -ContentType 'application/json; charset=utf-8' -InFile .\spec.json -OutFile .\preview.svg
+Invoke-WebRequest -Method Post -Uri http://localhost:8090/api/v1/drawings/export.dxf -ContentType 'application/json; charset=utf-8' -InFile .\spec.json -OutFile .\drawing.dxf
+Start-Process .\preview.svg
 ```
 
-返回内容中的 `spec` 是后续唯一可信的绘图输入。
-
-## 2. 生成 SVG 预览
-
-先从 `design-response.json` 取出 `spec` 保存为 `spec.json`，然后：
-
-```bash
-curl -s -X POST http://localhost:8080/api/v1/drawings/preview.svg \
-  -H 'Content-Type: application/json' \
-  --data-binary @spec.json > preview.svg
-```
-
-## 3. 导出 DXF
-
-```bash
-curl -s -X POST http://localhost:8080/api/v1/drawings/export.dxf \
-  -H 'Content-Type: application/json' \
-  --data-binary @spec.json > drawing.dxf
-```
-
-## 下一阶段建议
-
-1. 把 `RequirementParserService` 替换为受 JSON Schema 约束的 Azure OpenAI/Spring AI 解析器。
-2. 将企业标准符号做成版本化块库。
-3. 增加 C# AutoCAD 插件，读取 `DrawingSpec` 后插入 DWG 模板、块和属性。
-4. 增加 PostgreSQL 保存规范、模板、符号、设计版本和审批记录。
-5. 对正式制图增加人工审批状态机：DRAFT -> REVIEWED -> APPROVED -> RELEASED。
+## 接入真实企业图纸
+将已审批的 DWG 另存为 DXF 后上传。下一步将读取其中的 BLOCK、ATTDEF、LAYER 和图框布局，生成 `SymbolDefinition` 与 `TemplateDefinition`，并保持原企业图层、字体、线宽、块属性和标题栏。当前内置块是可运行占位符，不冒充真实企业标准。

@@ -1,0 +1,1 @@
+package com.manulife.electrical.model; import java.util.List; public record SymbolDefinition(String id,String blockName,String displayName,String category,Double width,Double height,List<String> terminals,List<String> attributeNames) {}
