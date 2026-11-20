@@ -6,6 +6,7 @@ com\manulife\electrical\model\TemplateDefinition.class
 com\manulife\electrical\model\RequirementRequest.class
 com\manulife\electrical\exception\GlobalExceptionHandler.class
 com\manulife\electrical\model\ConnectionSpec.class
+com\manulife\electrical\service\CircuitTopologyService.class
 com\manulife\electrical\service\DxfDrawingService.class
 com\manulife\electrical\model\DrawingSpec.class
 com\manulife\electrical\model\NetSpec.class

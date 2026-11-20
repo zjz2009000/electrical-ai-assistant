@@ -1,0 +1,3 @@
+com\manulife\electrical\service\RuleValidationServiceTest.class
+com\manulife\electrical\service\RequirementParserServiceTest.class
+com\manulife\electrical\service\CircuitTopologyServiceTest.class
