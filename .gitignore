@@ -3,3 +3,5 @@ target/
 *.log
 apply-*.ps1
 repair-*.ps1
+
+data/

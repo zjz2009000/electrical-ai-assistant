@@ -12,11 +12,13 @@ import java.util.Set;
 public class DxfDrawingService {
 
     private static final Set<String> POWER_TYPES = Set.of("MCCB", "CONTACTOR_MAIN", "OVERLOAD_MAIN", "VFD", "TERMINAL_BLOCK", "MOTOR");
-    private static final Set<String> CONTROL_TYPES = Set.of("CONTROL_FUSE", "ESTOP_NC", "PUSHBUTTON_NC", "OVERLOAD_NC", "SELECTOR", "PUSHBUTTON_NO", "REMOTE_CONTACT_NO", "CONTACTOR_AUX_NO", "CONTACTOR_COIL");
+    private static final Set<String> CONTROL_TYPES = Set.of("CONTROL_FUSE", "ESTOP_NC", "PUSHBUTTON_NC", "OVERLOAD_NC", "SELECTOR", "PUSHBUTTON_NO", "RELAY_AUX_NO", "CONTACTOR_AUX_NO", "CONTACTOR_COIL");
     private final SymbolLibraryService symbolLibraryService;
+    private final EnterpriseSymbolMappingService mappingService;
 
-    public DxfDrawingService(SymbolLibraryService symbolLibraryService) {
+    public DxfDrawingService(SymbolLibraryService symbolLibraryService, EnterpriseSymbolMappingService mappingService) {
         this.symbolLibraryService = symbolLibraryService;
+        this.mappingService = mappingService;
     }
 
     public String render(DrawingSpec spec) {
@@ -45,7 +47,7 @@ public class DxfDrawingService {
             if ("CONTACTOR_AUX_NO".equals(device.type()) && "RUN_FEEDBACK_CONTACT".equals(device.function())) continue;
             SymbolDefinition symbol = symbolLibraryService.get(device.symbolId());
             if (previousRight > 0) line(dxf, previousRight, y, x, y, "CONTROL_WIRE");
-            insert(dxf, symbol.blockName(), x, y, device.tag());
+            insert(dxf, resolveBlockName(symbol), x, y, displayTag(device));
             previousRight = x + symbol.width();
             x = previousRight + 18;
             if (x > 385) { x = 25; y -= 40; previousRight = -1; }
@@ -58,7 +60,7 @@ public class DxfDrawingService {
         for (DeviceSpec device : devices) {
             SymbolDefinition symbol = symbolLibraryService.get(device.symbolId());
             if (previousRight > 0) line(dxf, previousRight, y, x, y, "WIRE");
-            insert(dxf, symbol.blockName(), x, y, device.tag());
+            insert(dxf, resolveBlockName(symbol), x, y, displayTag(device));
             previousRight = x + symbol.width();
             x = previousRight + gap;
         }
@@ -67,10 +69,19 @@ public class DxfDrawingService {
     private void renderBlocks(StringBuilder dxf) {
         pair(dxf, 0, "SECTION"); pair(dxf, 2, "BLOCKS");
         for (SymbolDefinition symbol : symbolLibraryService.findAll()) {
-            if ("IEC_MOTOR_3P".equals(symbol.id())) blockCircle(dxf, symbol.blockName(), symbol.height() / 2);
-            else blockRectangle(dxf, symbol.blockName(), symbol.width(), symbol.height());
+            String blockName = resolveBlockName(symbol);
+            if ("IEC_MOTOR_3P".equals(symbol.id())) blockCircle(dxf, blockName, symbol.height() / 2);
+            else blockRectangle(dxf, blockName, symbol.width(), symbol.height());
         }
         pair(dxf, 0, "ENDSEC");
+    }
+
+    private String resolveBlockName(SymbolDefinition symbol) {
+        return mappingService.resolveBlockName(symbol.id(), symbol.blockName());
+    }
+
+    private String displayTag(DeviceSpec device) {
+        return device.attributes().getOrDefault("DEVICE_TAG", device.tag());
     }
 
     private void blockRectangle(StringBuilder dxf, String name, double width, double height) { blockStart(dxf, name); rectangle(dxf, 0, -height / 2, width, height / 2, "SYMBOL"); blockEnd(dxf); }

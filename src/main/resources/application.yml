@@ -8,3 +8,5 @@ management:
     web:
       exposure:
         include: health,info
+electrical-ai:
+  symbol-mapping-file: data/symbol-mappings.json

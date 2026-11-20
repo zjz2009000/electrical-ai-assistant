@@ -1,0 +1,616 @@
+﻿{
+    "templateId":  "MOTOR_DOL_LR_V2",
+    "standardProfile":  "ENTERPRISE_ELECTRICAL_V1",
+    "drawingNumber":  "ELEC-P-101-001",
+    "title":  "P-101 çµæºæ§å¶åçå¾",
+    "paperSize":  "A3",
+    "revision":  "P0",
+    "loadTag":  "P-101",
+    "description":  "æ°´æ³µçµæº",
+    "voltageV":  380,
+    "phases":  3,
+    "frequencyHz":  50,
+    "ratedPowerKw":  15.0,
+    "startingMethod":  "DOL",
+    "controlVoltageV":  220,
+    "localControl":  true,
+    "remoteControl":  true,
+    "emergencyStop":  true,
+    "runFeedback":  true,
+    "faultFeedback":  true,
+    "remoteModeFeedback":  true,
+    "fireInterlock":  false,
+    "bypassRequired":  false,
+    "devices":  [
+                    {
+                        "tag":  "QF1",
+                        "symbolId":  "IEC_QF_3P",
+                        "type":  "MCCB",
+                        "function":  "SHORT_CIRCUIT_PROTECTION",
+                        "attributes":  {
+                                           "VOLTAGE":  "380"
+                                       }
+                    },
+                    {
+                        "tag":  "KM1_MAIN",
+                        "symbolId":  "IEC_KM_MAIN_3P",
+                        "type":  "CONTACTOR_MAIN",
+                        "function":  "MOTOR_SWITCHING",
+                        "attributes":  {
+                                           "DEVICE_TAG":  "KM1"
+                                       }
+                    },
+                    {
+                        "tag":  "FR1_MAIN",
+                        "symbolId":  "IEC_FR_3P",
+                        "type":  "OVERLOAD_MAIN",
+                        "function":  "OVERLOAD_PROTECTION",
+                        "attributes":  {
+                                           "DEVICE_TAG":  "FR1"
+                                       }
+                    },
+                    {
+                        "tag":  "XT1",
+                        "symbolId":  "IEC_TERMINAL",
+                        "type":  "TERMINAL_BLOCK",
+                        "function":  "FIELD_TERMINALS",
+                        "attributes":  {
+
+                                       }
+                    },
+                    {
+                        "tag":  "M1",
+                        "symbolId":  "IEC_MOTOR_3P",
+                        "type":  "MOTOR",
+                        "function":  "LOAD",
+                        "attributes":  {
+                                           "POWER":  "15.0",
+                                           "VOLTAGE":  "380"
+                                       }
+                    },
+                    {
+                        "tag":  "FU1",
+                        "symbolId":  "IEC_FUSE",
+                        "type":  "CONTROL_FUSE",
+                        "function":  "CONTROL_PROTECTION",
+                        "attributes":  {
+
+                                       }
+                    },
+                    {
+                        "tag":  "ES1",
+                        "symbolId":  "IEC_ESTOP_NC",
+                        "type":  "ESTOP_NC",
+                        "function":  "EMERGENCY_STOP",
+                        "attributes":  {
+
+                                       }
+                    },
+                    {
+                        "tag":  "SB0",
+                        "symbolId":  "IEC_PB_NC",
+                        "type":  "PUSHBUTTON_NC",
+                        "function":  "STOP",
+                        "attributes":  {
+
+                                       }
+                    },
+                    {
+                        "tag":  "FR1_NC",
+                        "symbolId":  "IEC_FR_NC",
+                        "type":  "OVERLOAD_NC",
+                        "function":  "OVERLOAD_TRIP",
+                        "attributes":  {
+                                           "DEVICE_TAG":  "FR1"
+                                       }
+                    },
+                    {
+                        "tag":  "SA1_CTRL",
+                        "symbolId":  "IEC_SELECTOR_LR",
+                        "type":  "SELECTOR",
+                        "function":  "LOCAL_REMOTE_SELECT",
+                        "attributes":  {
+                                           "DEVICE_TAG":  "SA1"
+                                       }
+                    },
+                    {
+                        "tag":  "SB1",
+                        "symbolId":  "IEC_PB_NO",
+                        "type":  "PUSHBUTTON_NO",
+                        "function":  "LOCAL_START",
+                        "attributes":  {
+
+                                       }
+                    },
+                    {
+                        "tag":  "DO1",
+                        "symbolId":  "DCS_DO",
+                        "type":  "DCS_DO",
+                        "function":  "REMOTE_START_COMMAND",
+                        "attributes":  {
+                                           "SIGNAL":  "START",
+                                           "OUTPUT_TYPE":  "DRY_CONTACT"
+                                       }
+                    },
+                    {
+                        "tag":  "KA1_COIL",
+                        "symbolId":  "IEC_RELAY_COIL",
+                        "type":  "RELAY_COIL",
+                        "function":  "REMOTE_RELAY_COIL",
+                        "attributes":  {
+                                           "DEVICE_TAG":  "KA1",
+                                           "COIL_VOLTAGE":  "220"
+                                       }
+                    },
+                    {
+                        "tag":  "KA1_NO",
+                        "symbolId":  "IEC_RELAY_NO",
+                        "type":  "RELAY_AUX_NO",
+                        "function":  "REMOTE_START",
+                        "attributes":  {
+                                           "DEVICE_TAG":  "KA1"
+                                       }
+                    },
+                    {
+                        "tag":  "KM1_HOLD",
+                        "symbolId":  "IEC_KM_NO",
+                        "type":  "CONTACTOR_AUX_NO",
+                        "function":  "SELF_HOLD",
+                        "attributes":  {
+                                           "DEVICE_TAG":  "KM1"
+                                       }
+                    },
+                    {
+                        "tag":  "KM1_COIL",
+                        "symbolId":  "IEC_KM_COIL",
+                        "type":  "CONTACTOR_COIL",
+                        "function":  "MOTOR_CONTACTOR_COIL",
+                        "attributes":  {
+                                           "DEVICE_TAG":  "KM1",
+                                           "COIL_VOLTAGE":  "220"
+                                       }
+                    },
+                    {
+                        "tag":  "KM1_RUN",
+                        "symbolId":  "IEC_KM_NO",
+                        "type":  "CONTACTOR_AUX_NO",
+                        "function":  "RUN_FEEDBACK_CONTACT",
+                        "attributes":  {
+                                           "DEVICE_TAG":  "KM1"
+                                       }
+                    },
+                    {
+                        "tag":  "DI1",
+                        "symbolId":  "DCS_DI",
+                        "type":  "DCS_DI",
+                        "function":  "RUN_FEEDBACK",
+                        "attributes":  {
+                                           "SIGNAL":  "RUN",
+                                           "INPUT_TYPE":  "DRY_CONTACT"
+                                       }
+                    },
+                    {
+                        "tag":  "FR1_NO",
+                        "symbolId":  "IEC_FR_NO",
+                        "type":  "OVERLOAD_NO",
+                        "function":  "FAULT_FEEDBACK_CONTACT",
+                        "attributes":  {
+                                           "DEVICE_TAG":  "FR1"
+                                       }
+                    },
+                    {
+                        "tag":  "DI2",
+                        "symbolId":  "DCS_DI",
+                        "type":  "DCS_DI",
+                        "function":  "FAULT_FEEDBACK",
+                        "attributes":  {
+                                           "SIGNAL":  "FAULT",
+                                           "INPUT_TYPE":  "DRY_CONTACT"
+                                       }
+                    },
+                    {
+                        "tag":  "SA1_REMOTE",
+                        "symbolId":  "IEC_SELECTOR_REMOTE_NO",
+                        "type":  "SELECTOR_AUX_NO",
+                        "function":  "REMOTE_MODE_CONTACT",
+                        "attributes":  {
+                                           "DEVICE_TAG":  "SA1"
+                                       }
+                    },
+                    {
+                        "tag":  "DI3",
+                        "symbolId":  "DCS_DI",
+                        "type":  "DCS_DI",
+                        "function":  "REMOTE_MODE_FEEDBACK",
+                        "attributes":  {
+                                           "SIGNAL":  "REMOTE_MODE",
+                                           "INPUT_TYPE":  "DRY_CONTACT"
+                                       }
+                    }
+                ],
+    "connections":  [
+                        {
+                            "from":  "SOURCE.L1/L2/L3",
+                            "to":  "QF1.IN",
+                            "wireNumber":  "P001"
+                        },
+                        {
+                            "from":  "QF1.OUT",
+                            "to":  "KM1_MAIN.IN",
+                            "wireNumber":  "P002"
+                        },
+                        {
+                            "from":  "KM1_MAIN.OUT",
+                            "to":  "FR1_MAIN.IN",
+                            "wireNumber":  "P003"
+                        },
+                        {
+                            "from":  "FR1_MAIN.OUT",
+                            "to":  "XT1.IN",
+                            "wireNumber":  "P004"
+                        },
+                        {
+                            "from":  "XT1.OUT",
+                            "to":  "M1.U/V/W",
+                            "wireNumber":  "P005"
+                        },
+                        {
+                            "from":  "SOURCE.PE",
+                            "to":  "XT1.PE",
+                            "wireNumber":  "PE"
+                        },
+                        {
+                            "from":  "SOURCE.PE",
+                            "to":  "M1.PE",
+                            "wireNumber":  "PE"
+                        },
+                        {
+                            "from":  "CONTROL_L",
+                            "to":  "FU1.1",
+                            "wireNumber":  "C001"
+                        },
+                        {
+                            "from":  "FU1.2",
+                            "to":  "ES1.1",
+                            "wireNumber":  "C002"
+                        },
+                        {
+                            "from":  "ES1.2",
+                            "to":  "SB0.1",
+                            "wireNumber":  "C003"
+                        },
+                        {
+                            "from":  "SB0.2",
+                            "to":  "FR1_NC.95",
+                            "wireNumber":  "C004"
+                        },
+                        {
+                            "from":  "FR1_NC.96",
+                            "to":  "SA1_CTRL.C",
+                            "wireNumber":  "C005"
+                        },
+                        {
+                            "from":  "SA1_CTRL.L",
+                            "to":  "SB1.3",
+                            "wireNumber":  "C006"
+                        },
+                        {
+                            "from":  "SA1_CTRL.L",
+                            "to":  "KM1_HOLD.13",
+                            "wireNumber":  "C006"
+                        },
+                        {
+                            "from":  "SB1.4",
+                            "to":  "KM1_HOLD.14",
+                            "wireNumber":  "C007"
+                        },
+                        {
+                            "from":  "SB1.4",
+                            "to":  "KM1_COIL.A1",
+                            "wireNumber":  "C007"
+                        },
+                        {
+                            "from":  "SA1_CTRL.R",
+                            "to":  "KA1_NO.13",
+                            "wireNumber":  "C008"
+                        },
+                        {
+                            "from":  "KA1_NO.14",
+                            "to":  "KM1_COIL.A1",
+                            "wireNumber":  "C009"
+                        },
+                        {
+                            "from":  "KM1_COIL.A2",
+                            "to":  "CONTROL_N",
+                            "wireNumber":  "C010"
+                        },
+                        {
+                            "from":  "DO1.OUT",
+                            "to":  "KA1_COIL.A1",
+                            "wireNumber":  "D001"
+                        },
+                        {
+                            "from":  "DO1.COM",
+                            "to":  "KA1_COIL.A2",
+                            "wireNumber":  "D002"
+                        },
+                        {
+                            "from":  "DI_SUPPLY",
+                            "to":  "KM1_RUN.13",
+                            "wireNumber":  "D010"
+                        },
+                        {
+                            "from":  "KM1_RUN.14",
+                            "to":  "DI1.IN",
+                            "wireNumber":  "D011"
+                        },
+                        {
+                            "from":  "DI1.COM",
+                            "to":  "DI_COMMON",
+                            "wireNumber":  "D012"
+                        },
+                        {
+                            "from":  "DI_SUPPLY",
+                            "to":  "FR1_NO.97",
+                            "wireNumber":  "D020"
+                        },
+                        {
+                            "from":  "FR1_NO.98",
+                            "to":  "DI2.IN",
+                            "wireNumber":  "D021"
+                        },
+                        {
+                            "from":  "DI2.COM",
+                            "to":  "DI_COMMON",
+                            "wireNumber":  "D022"
+                        },
+                        {
+                            "from":  "DI_SUPPLY",
+                            "to":  "SA1_REMOTE.13",
+                            "wireNumber":  "D030"
+                        },
+                        {
+                            "from":  "SA1_REMOTE.14",
+                            "to":  "DI3.IN",
+                            "wireNumber":  "D031"
+                        },
+                        {
+                            "from":  "DI3.COM",
+                            "to":  "DI_COMMON",
+                            "wireNumber":  "D032"
+                        }
+                    ],
+    "nets":  [
+                 {
+                     "netNumber":  "P001",
+                     "circuitType":  "POWER",
+                     "terminals":  [
+                                       "SOURCE.L1/L2/L3",
+                                       "QF1.IN"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "P002",
+                     "circuitType":  "POWER",
+                     "terminals":  [
+                                       "QF1.OUT",
+                                       "KM1_MAIN.IN"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "P003",
+                     "circuitType":  "POWER",
+                     "terminals":  [
+                                       "KM1_MAIN.OUT",
+                                       "FR1_MAIN.IN"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "P004",
+                     "circuitType":  "POWER",
+                     "terminals":  [
+                                       "FR1_MAIN.OUT",
+                                       "XT1.IN"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "P005",
+                     "circuitType":  "POWER",
+                     "terminals":  [
+                                       "XT1.OUT",
+                                       "M1.U/V/W"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "PE",
+                     "circuitType":  "PE",
+                     "terminals":  [
+                                       "SOURCE.PE",
+                                       "XT1.PE",
+                                       "M1.PE"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "C001",
+                     "circuitType":  "CONTROL",
+                     "terminals":  [
+                                       "CONTROL_L",
+                                       "FU1.1"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "C002",
+                     "circuitType":  "CONTROL",
+                     "terminals":  [
+                                       "FU1.2",
+                                       "ES1.1"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "C003",
+                     "circuitType":  "CONTROL",
+                     "terminals":  [
+                                       "ES1.2",
+                                       "SB0.1"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "C004",
+                     "circuitType":  "CONTROL",
+                     "terminals":  [
+                                       "SB0.2",
+                                       "FR1_NC.95"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "C005",
+                     "circuitType":  "CONTROL",
+                     "terminals":  [
+                                       "FR1_NC.96",
+                                       "SA1_CTRL.C"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "C006",
+                     "circuitType":  "CONTROL",
+                     "terminals":  [
+                                       "SA1_CTRL.L",
+                                       "SB1.3",
+                                       "KM1_HOLD.13"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "C007",
+                     "circuitType":  "CONTROL",
+                     "terminals":  [
+                                       "SB1.4",
+                                       "KM1_HOLD.14",
+                                       "KM1_COIL.A1"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "C008",
+                     "circuitType":  "CONTROL",
+                     "terminals":  [
+                                       "SA1_CTRL.R",
+                                       "KA1_NO.13"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "C009",
+                     "circuitType":  "CONTROL",
+                     "terminals":  [
+                                       "KA1_NO.14",
+                                       "KM1_COIL.A1"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "C010",
+                     "circuitType":  "CONTROL",
+                     "terminals":  [
+                                       "KM1_COIL.A2",
+                                       "CONTROL_N"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "D001",
+                     "circuitType":  "DCS",
+                     "terminals":  [
+                                       "DO1.OUT",
+                                       "KA1_COIL.A1"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "D002",
+                     "circuitType":  "DCS",
+                     "terminals":  [
+                                       "DO1.COM",
+                                       "KA1_COIL.A2"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "D010",
+                     "circuitType":  "DCS",
+                     "terminals":  [
+                                       "DI_SUPPLY",
+                                       "KM1_RUN.13"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "D011",
+                     "circuitType":  "DCS",
+                     "terminals":  [
+                                       "KM1_RUN.14",
+                                       "DI1.IN"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "D012",
+                     "circuitType":  "DCS",
+                     "terminals":  [
+                                       "DI1.COM",
+                                       "DI_COMMON"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "D020",
+                     "circuitType":  "DCS",
+                     "terminals":  [
+                                       "DI_SUPPLY",
+                                       "FR1_NO.97"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "D021",
+                     "circuitType":  "DCS",
+                     "terminals":  [
+                                       "FR1_NO.98",
+                                       "DI2.IN"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "D022",
+                     "circuitType":  "DCS",
+                     "terminals":  [
+                                       "DI2.COM",
+                                       "DI_COMMON"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "D030",
+                     "circuitType":  "DCS",
+                     "terminals":  [
+                                       "DI_SUPPLY",
+                                       "SA1_REMOTE.13"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "D031",
+                     "circuitType":  "DCS",
+                     "terminals":  [
+                                       "SA1_REMOTE.14",
+                                       "DI3.IN"
+                                   ]
+                 },
+                 {
+                     "netNumber":  "D032",
+                     "circuitType":  "DCS",
+                     "terminals":  [
+                                       "DI3.COM",
+                                       "DI_COMMON"
+                                   ]
+                 }
+             ],
+    "openQuestions":  [
+                          {
+                              "field":  "shortCircuitCurrentKa",
+                              "question":  "è¯·ç¡®è®¤å®è£\u0085ç¹é¢æç­è·¯çµæµï¼ç¨äºç¡®å®æ­è·¯å¨åæ­è½åã",
+                              "severity":  "BLOCKING"
+                          },
+                          {
+                              "field":  "dcsIoType",
+                              "question":  "è¯·ç¡®è®¤DCS DI/DOæ¯å¹²æ¥ç¹è¿æ¯24VDCæ¹¿æ¥ç¹ã",
+                              "severity":  "BLOCKING"
+                          }
+                      ]
+}
