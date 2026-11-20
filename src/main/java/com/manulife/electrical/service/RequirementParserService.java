@@ -31,7 +31,7 @@ public class RequirementParserService {
         Boolean faultFeedback = text.contains("故障反馈") || text.contains("故障状态") || text.contains("故障");
         Boolean remoteModeFeedback = text.contains("远方状态") || text.contains("远程状态");
         Boolean fireInterlock = text.contains("消防") || text.contains("火灾联锁");
-        Boolean bypassRequired = text.contains("旁路") && !text.contains("不要旁路");
+        Boolean bypassRequired = parseBypassRequired(text);
         FrequencyReferenceType frequencyReference = frequencyReference(text, lower);
         VfdControlMode vfdControlMode = lower.contains("三线") || text.contains("启停脉冲") ? VfdControlMode.THREE_WIRE_PULSE : VfdControlMode.TWO_WIRE_MAINTAINED;
         List<DeviceSpec> devices = buildDevices(method, power, voltage, controlVoltage, local, remote, emergencyStop, runFeedback, faultFeedback, remoteModeFeedback, fireInterlock, bypassRequired, frequencyReference, vfdControlMode);
@@ -133,6 +133,23 @@ public class RequirementParserService {
         return List.copyOf(nets);
     }
 
+    private Boolean parseBypassRequired(String text) {
+        Boolean bypassNegated = text.contains("不要旁路")
+                || text.contains("不需要旁路")
+                || text.contains("无需旁路")
+                || text.contains("无旁路")
+                || text.contains("取消旁路")
+                || text.contains("不设旁路")
+                || text.contains("不设置旁路")
+                || text.contains("不配置旁路")
+                || text.contains("不带旁路");
+        if (bypassNegated) return false;
+        return text.contains("需要旁路")
+                || text.contains("配置工频旁路")
+                || text.contains("带旁路接触器")
+                || text.contains("设置旁路")
+                || text.contains("切换旁路");
+    }
     private FrequencyReferenceType frequencyReference(String text, String lower) {
         if (text.contains("4-20") || text.contains("4～20") || text.contains("4~20")) return FrequencyReferenceType.ANALOG_4_20_MA;
         if (text.contains("0-10") || text.contains("0～10") || text.contains("0~10")) return FrequencyReferenceType.ANALOG_0_10_V;
