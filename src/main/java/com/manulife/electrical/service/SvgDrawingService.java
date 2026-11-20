@@ -47,7 +47,7 @@ public class SvgDrawingService {
         List<Point> points = net.terminals().stream().map(layout::terminal).filter(Objects::nonNull).toList();
         if (points.size() < 2) return "";
         Point root = points.get(0);
-        String css = switch (net.circuitType()) { case "POWER" -> "wire power"; case "DCS" -> "wire dcs"; case "PE" -> "wire pe"; default -> "wire control"; };
+        String css = switch (net.circuitType()) { case "POWER" -> "wire power"; case "DCS", "FIRE" -> "wire dcs"; case "PE" -> "wire pe"; default -> "wire control"; };
         StringBuilder path = new StringBuilder();
         for (int index = 1; index < points.size(); index++) {
             Point target = points.get(index);
@@ -80,6 +80,8 @@ public class SvgDrawingService {
             layout.externals.put("CONTROL_N", new Point(1425, 430));
             layout.externals.put("DI_SUPPLY", new Point(55, 780));
             layout.externals.put("DI_COMMON", new Point(1425, 780));
+            layout.externals.put("FIRE_SIGNAL", new Point(55, 720));
+            layout.externals.put("FIRE_COMMON", new Point(1425, 720));
             double powerX = 130;
             double controlX = 130;
             double dcsX = 130;

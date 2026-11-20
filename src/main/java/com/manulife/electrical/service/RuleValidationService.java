@@ -19,7 +19,7 @@ import java.util.Set;
 @Service
 public class RuleValidationService {
 
-    private static final Set<String> EXTERNAL_NODES = Set.of("SOURCE", "CONTROL_L", "CONTROL_N", "DI_SUPPLY", "DI_COMMON");
+    private static final Set<String> EXTERNAL_NODES = Set.of("SOURCE", "CONTROL_L", "CONTROL_N", "DI_SUPPLY", "DI_COMMON", "FIRE_SIGNAL", "FIRE_COMMON");
     private final SymbolLibraryService symbolLibraryService;
     private final TemplateLibraryService templateLibraryService;
 

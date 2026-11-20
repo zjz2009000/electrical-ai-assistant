@@ -106,7 +106,7 @@ public class RequirementParserService {
         nets.add(net("P002", "POWER", "QF1.OUT", "VFD1.IN"));
         nets.add(net("P003", "POWER", "VFD1.OUT", "XT1.IN"));
         nets.add(net("P004", "POWER", "XT1.OUT", "M1.U/V/W"));
-        nets.add(net("PE", "PE", "SOURCE.PE", "QF1.OUT", "VFD1.PE", "XT1.PE", "M1.PE"));
+        nets.add(net("PE", "PE", "SOURCE.PE", "VFD1.PE", "XT1.PE", "M1.PE"));
         nets.add(net("C001", "CONTROL", "CONTROL_L", "FU1.1"));
         String controlStart = "FU1.2";
         if (Boolean.TRUE.equals(emergencyStop)) { nets.add(net("C002", "CONTROL", controlStart, "ES1.1")); controlStart = "ES1.2"; }
@@ -123,6 +123,7 @@ public class RequirementParserService {
             nets.add(net("C010", "CONTROL", controlStart, "KA1_NO.13")); nets.add(net("C011", "CONTROL", "KA1_NO.14", "VFD1.DI_RUN"));
         }
         nets.add(net("C020", "CONTROL", "VFD1.DI_STOP", "CONTROL_N"));
+        if (Boolean.TRUE.equals(fireInterlock)) { nets.add(net("F001", "FIRE", "FIRE_SIGNAL", "KF1_COIL.A1")); nets.add(net("F002", "FIRE", "KF1_COIL.A2", "FIRE_COMMON")); }
         if (Boolean.TRUE.equals(remote)) { nets.add(net("D001", "DCS", "DO1.OUT", "KA1_COIL.A1")); nets.add(net("D002", "DCS", "DO1.COM", "KA1_COIL.A2")); }
         if (vfdControlMode == VfdControlMode.THREE_WIRE_PULSE && Boolean.TRUE.equals(remote)) { nets.add(net("D003", "DCS", "DO2.OUT", "KA2_COIL.A1")); nets.add(net("D004", "DCS", "DO2.COM", "KA2_COIL.A2")); nets.add(net("C021", "CONTROL", "KA2_NC.21", "VFD1.DI_STOP")); }
         if (Boolean.TRUE.equals(runFeedback)) { nets.add(net("D010", "DCS", "DI_SUPPLY", "VFD1.RO_RUN_COM")); nets.add(net("D011", "DCS", "VFD1.RO_RUN_NO", "DI1.IN")); nets.add(net("D012", "DCS", "DI1.COM", "DI_COMMON")); }
