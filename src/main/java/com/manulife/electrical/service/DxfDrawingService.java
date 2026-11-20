@@ -1,11 +1,11 @@
 package com.manulife.electrical.service;
 
-import com.manulife.electrical.model.DeviceSpec;
-import com.manulife.electrical.model.DrawingSpec;
-import com.manulife.electrical.model.SymbolDefinition;
+import com.manulife.electrical.model.*;
 import org.springframework.stereotype.Service;
 
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -13,86 +13,79 @@ public class DxfDrawingService {
 
     private static final Set<String> POWER_TYPES = Set.of("MCCB", "CONTACTOR_MAIN", "OVERLOAD_MAIN", "VFD", "TERMINAL_BLOCK", "MOTOR");
     private static final Set<String> CONTROL_TYPES = Set.of("CONTROL_FUSE", "ESTOP_NC", "PUSHBUTTON_NC", "OVERLOAD_NC", "SELECTOR", "PUSHBUTTON_NO", "RELAY_AUX_NO", "CONTACTOR_AUX_NO", "CONTACTOR_COIL");
-    private final SymbolLibraryService symbolLibraryService;
-    private final EnterpriseSymbolMappingService mappingService;
+    private final SymbolLibraryService symbols;
+    private final EnterpriseSymbolMappingService mappings;
+    private final EnterpriseBlockAssetService assets;
 
-    public DxfDrawingService(SymbolLibraryService symbolLibraryService, EnterpriseSymbolMappingService mappingService) {
-        this.symbolLibraryService = symbolLibraryService;
-        this.mappingService = mappingService;
+    public DxfDrawingService(SymbolLibraryService symbols, EnterpriseSymbolMappingService mappings, EnterpriseBlockAssetService assets) {
+        this.symbols = symbols; this.mappings = mappings; this.assets = assets;
     }
 
     public String render(DrawingSpec spec) {
         StringBuilder dxf = new StringBuilder();
-        pair(dxf, 0, "SECTION"); pair(dxf, 2, "HEADER"); pair(dxf, 0, "ENDSEC");
-        renderBlocks(dxf);
-        pair(dxf, 0, "SECTION"); pair(dxf, 2, "ENTITIES");
-        rectangle(dxf, 0, 0, 420, 297, "BORDER");
+        header(dxf); tables(dxf, spec); blocks(dxf, spec);
+        pair(dxf, 0, "SECTION"); pair(dxf, 2, "ENTITIES"); rectangle(dxf, 0, 0, 420, 297, "BORDER");
         text(dxf, 10, 283, 5, ascii(spec.drawingNumber() + " " + spec.loadTag()), "TEXT");
-        text(dxf, 10, 265, 4, "POWER CIRCUIT", "TEXT");
-        renderSeries(dxf, spec.devices().stream().filter(device -> POWER_TYPES.contains(device.type())).toList(), 25, 225, 52);
-        text(dxf, 10, 175, 4, "CONTROL CIRCUIT", "TEXT");
-        renderControl(dxf, spec.devices().stream().filter(device -> CONTROL_TYPES.contains(device.type())).toList());
-        text(dxf, 10, 72, 4, "DCS IO", "TEXT");
-        renderSeries(dxf, spec.devices().stream().filter(device -> device.type().startsWith("DCS")).toList(), 25, 45, 65);
-        text(dxf, 10, 12, 3, "ENGINEERING PREVIEW - NOT FOR CONSTRUCTION", "TEXT");
-        pair(dxf, 0, "ENDSEC"); pair(dxf, 0, "EOF");
-        return dxf.toString();
+        text(dxf, 10, 265, 4, "POWER CIRCUIT", "TEXT"); renderSeries(dxf, spec.devices().stream().filter(d -> POWER_TYPES.contains(d.type())).toList(), 25, 225, 52);
+        text(dxf, 10, 175, 4, "CONTROL CIRCUIT", "TEXT"); renderControl(dxf, spec.devices().stream().filter(d -> CONTROL_TYPES.contains(d.type())).toList());
+        text(dxf, 10, 72, 4, "DCS IO", "TEXT"); renderSeries(dxf, spec.devices().stream().filter(d -> d.type().startsWith("DCS")).toList(), 25, 45, 65);
+        text(dxf, 10, 12, 3, "ENGINEERING PREVIEW - NOT FOR CONSTRUCTION", "TEXT"); pair(dxf, 0, "ENDSEC"); pair(dxf, 0, "EOF"); return dxf.toString();
     }
 
-    private void renderControl(StringBuilder dxf, List<DeviceSpec> devices) {
-        double x = 25;
-        double y = 135;
-        double previousRight = -1;
-        for (DeviceSpec device : devices) {
-            if ("CONTACTOR_AUX_NO".equals(device.type()) && "RUN_FEEDBACK_CONTACT".equals(device.function())) continue;
-            SymbolDefinition symbol = symbolLibraryService.get(device.symbolId());
-            if (previousRight > 0) line(dxf, previousRight, y, x, y, "CONTROL_WIRE");
-            insert(dxf, resolveBlockName(symbol), x, y, displayTag(device));
-            previousRight = x + symbol.width();
-            x = previousRight + 18;
-            if (x > 385) { x = 25; y -= 40; previousRight = -1; }
-        }
+    private void header(StringBuilder dxf) { pair(dxf, 0, "SECTION"); pair(dxf, 2, "HEADER"); pair(dxf, 9, "$ACADVER"); pair(dxf, 1, "AC1027"); pair(dxf, 0, "ENDSEC"); }
+
+    private void tables(StringBuilder dxf, DrawingSpec spec) {
+        Set<DxfLayerDefinition> layers = new LinkedHashSet<>();
+        layers.add(new DxfLayerDefinition("0", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("DEVICE", 7, "CONTINUOUS", false, false));
+        layers.add(new DxfLayerDefinition("WIRE", 1, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TEXT", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("BORDER", 7, "CONTINUOUS", false, false));
+        for (DeviceSpec device : spec.devices()) { EnterpriseBlockAsset asset = assets.find(device.symbolId()); if (asset != null) layers.addAll(asset.layers()); }
+        pair(dxf, 0, "SECTION"); pair(dxf, 2, "TABLES"); pair(dxf, 0, "TABLE"); pair(dxf, 2, "LAYER"); pair(dxf, 70, layers.size());
+        for (DxfLayerDefinition layer : layers) { pair(dxf, 0, "LAYER"); pair(dxf, 2, layer.name()); pair(dxf, 70, 0); pair(dxf, 62, layer.colorIndex()); pair(dxf, 6, layer.lineType()); }
+        pair(dxf, 0, "ENDTAB"); pair(dxf, 0, "ENDSEC");
     }
 
-    private void renderSeries(StringBuilder dxf, List<DeviceSpec> devices, double startX, double y, double gap) {
-        double x = startX;
-        double previousRight = -1;
-        for (DeviceSpec device : devices) {
-            SymbolDefinition symbol = symbolLibraryService.get(device.symbolId());
-            if (previousRight > 0) line(dxf, previousRight, y, x, y, "WIRE");
-            insert(dxf, resolveBlockName(symbol), x, y, displayTag(device));
-            previousRight = x + symbol.width();
-            x = previousRight + gap;
-        }
-    }
-
-    private void renderBlocks(StringBuilder dxf) {
-        pair(dxf, 0, "SECTION"); pair(dxf, 2, "BLOCKS");
-        for (SymbolDefinition symbol : symbolLibraryService.findAll()) {
-            String blockName = resolveBlockName(symbol);
-            if ("IEC_MOTOR_3P".equals(symbol.id())) blockCircle(dxf, blockName, symbol.height() / 2);
-            else blockRectangle(dxf, blockName, symbol.width(), symbol.height());
+    private void blocks(StringBuilder dxf, DrawingSpec spec) {
+        pair(dxf, 0, "SECTION"); pair(dxf, 2, "BLOCKS"); Set<String> written = new LinkedHashSet<>();
+        for (DeviceSpec device : spec.devices()) {
+            SymbolDefinition symbol = symbols.get(device.symbolId()); String blockName = mappings.resolveBlockName(symbol.id(), symbol.blockName());
+            if (!written.add(blockName)) continue; EnterpriseBlockAsset asset = assets.find(symbol.id());
+            if (asset != null && blockName.equals(asset.blockName())) writeEnterpriseBlock(dxf, asset); else writePlaceholderBlock(dxf, symbol, blockName);
         }
         pair(dxf, 0, "ENDSEC");
     }
 
-    private String resolveBlockName(SymbolDefinition symbol) {
-        return mappingService.resolveBlockName(symbol.id(), symbol.blockName());
+    private void writeEnterpriseBlock(StringBuilder dxf, EnterpriseBlockAsset asset) {
+        blockStart(dxf, asset.blockName(), asset.baseX(), asset.baseY());
+        for (DxfEntityDefinition entity : asset.entities()) for (DxfGroupCode group : entity.groups()) pair(dxf, group.code(), group.value());
+        blockEnd(dxf);
     }
 
-    private String displayTag(DeviceSpec device) {
-        return device.attributes().getOrDefault("DEVICE_TAG", device.tag());
+    private void writePlaceholderBlock(StringBuilder dxf, SymbolDefinition symbol, String blockName) {
+        blockStart(dxf, blockName, 0, 0);
+        if ("IEC_MOTOR_3P".equals(symbol.id())) circle(dxf, symbol.height()/2, 0, symbol.height()/2, "SYMBOL");
+        else rectangle(dxf, 0, -symbol.height()/2, symbol.width(), symbol.height()/2, "SYMBOL");
+        blockEnd(dxf);
     }
 
-    private void blockRectangle(StringBuilder dxf, String name, double width, double height) { blockStart(dxf, name); rectangle(dxf, 0, -height / 2, width, height / 2, "SYMBOL"); blockEnd(dxf); }
-    private void blockCircle(StringBuilder dxf, String name, double radius) { blockStart(dxf, name); circle(dxf, radius, 0, radius, "SYMBOL"); blockEnd(dxf); }
-    private void blockStart(StringBuilder dxf, String name) { pair(dxf, 0, "BLOCK"); pair(dxf, 8, "0"); pair(dxf, 2, name); pair(dxf, 70, 0); pair(dxf, 10, 0); pair(dxf, 20, 0); pair(dxf, 30, 0); pair(dxf, 3, name); pair(dxf, 1, ""); }
-    private void blockEnd(StringBuilder dxf) { pair(dxf, 0, "ENDBLK"); pair(dxf, 8, "0"); }
-    private void insert(StringBuilder dxf, String blockName, double x, double y, String tag) { pair(dxf, 0, "INSERT"); pair(dxf, 8, "DEVICE"); pair(dxf, 2, blockName); pair(dxf, 10, x); pair(dxf, 20, y); text(dxf, x, y - 12, 2.5, ascii(tag), "TEXT"); }
-    private void rectangle(StringBuilder dxf, double x1, double y1, double x2, double y2, String layer) { line(dxf, x1, y1, x2, y1, layer); line(dxf, x2, y1, x2, y2, layer); line(dxf, x2, y2, x1, y2, layer); line(dxf, x1, y2, x1, y1, layer); }
-    private void line(StringBuilder dxf, double x1, double y1, double x2, double y2, String layer) { pair(dxf, 0, "LINE"); pair(dxf, 8, layer); pair(dxf, 10, x1); pair(dxf, 20, y1); pair(dxf, 11, x2); pair(dxf, 21, y2); }
-    private void circle(StringBuilder dxf, double x, double y, double radius, String layer) { pair(dxf, 0, "CIRCLE"); pair(dxf, 8, layer); pair(dxf, 10, x); pair(dxf, 20, y); pair(dxf, 40, radius); }
-    private void text(StringBuilder dxf, double x, double y, double height, String value, String layer) { pair(dxf, 0, "TEXT"); pair(dxf, 8, layer); pair(dxf, 10, x); pair(dxf, 20, y); pair(dxf, 40, height); pair(dxf, 1, value); }
-    private void pair(StringBuilder dxf, Integer code, Object value) { dxf.append(code).append('\n').append(value).append('\n'); }
-    private String ascii(String value) { return value == null ? "" : value.replaceAll("[^\\x20-\\x7E]", "_"); }
+    private void renderControl(StringBuilder dxf, List<DeviceSpec> devices) { double x=25,y=135,right=-1; for(DeviceSpec device:devices){ if("CONTACTOR_AUX_NO".equals(device.type())&&"RUN_FEEDBACK_CONTACT".equals(device.function()))continue; SymbolDefinition symbol=symbols.get(device.symbolId()); if(right>0)line(dxf,right,y,x,y,"CONTROL_WIRE"); insert(dxf,device,symbol,x,y); right=x+symbol.width(); x=right+18; if(x>385){x=25;y-=40;right=-1;}} }
+    private void renderSeries(StringBuilder dxf,List<DeviceSpec> devices,double startX,double y,double gap){double x=startX,right=-1;for(DeviceSpec device:devices){SymbolDefinition symbol=symbols.get(device.symbolId());if(right>0)line(dxf,right,y,x,y,"WIRE");insert(dxf,device,symbol,x,y);right=x+symbol.width();x=right+gap;}}
+
+    private void insert(StringBuilder dxf, DeviceSpec device, SymbolDefinition symbol, double x, double y) {
+        String blockName = mappings.resolveBlockName(symbol.id(), symbol.blockName()); EnterpriseBlockAsset asset = assets.find(symbol.id());
+        pair(dxf,0,"INSERT");pair(dxf,8,"DEVICE");pair(dxf,2,blockName);pair(dxf,10,x);pair(dxf,20,y);
+        if(asset!=null&&!asset.attributes().isEmpty()){pair(dxf,66,1);for(DxfAttributeDefinition attribute:asset.attributes())attrib(dxf,attribute,x,y,attributeValue(device,attribute.tag()));pair(dxf,0,"SEQEND");pair(dxf,8,"DEVICE");}
+        else text(dxf,x,y-12,2.5,ascii(displayTag(device)),"TEXT");
+    }
+
+    private String attributeValue(DeviceSpec device,String tag){if(tag==null)return"";String upper=tag.toUpperCase();if("TAG".equals(upper))return displayTag(device);if("RATING".equals(upper))return device.attributes().getOrDefault("RATING",device.attributes().getOrDefault("POWER","TBD"));if("ICU".equals(upper))return device.attributes().getOrDefault("ICU","TBD");return device.attributes().getOrDefault(tag,"TBD");}
+    private void attrib(StringBuilder dxf,DxfAttributeDefinition a,double x,double y,String value){pair(dxf,0,"ATTRIB");pair(dxf,8,"DEVICE");pair(dxf,10,x+a.x());pair(dxf,20,y+a.y());pair(dxf,40,a.height()==null||a.height()<=0?2.5:a.height());pair(dxf,1,ascii(value));pair(dxf,2,a.tag());pair(dxf,70,0);}
+    private String displayTag(DeviceSpec d){return d.attributes().getOrDefault("DEVICE_TAG",d.tag());}
+    private void blockStart(StringBuilder dxf,String name,double x,double y){pair(dxf,0,"BLOCK");pair(dxf,8,"0");pair(dxf,2,name);pair(dxf,70,0);pair(dxf,10,x);pair(dxf,20,y);pair(dxf,30,0);pair(dxf,3,name);pair(dxf,1,"");}
+    private void blockEnd(StringBuilder dxf){pair(dxf,0,"ENDBLK");pair(dxf,8,"0");}
+    private void rectangle(StringBuilder dxf,double x1,double y1,double x2,double y2,String layer){line(dxf,x1,y1,x2,y1,layer);line(dxf,x2,y1,x2,y2,layer);line(dxf,x2,y2,x1,y2,layer);line(dxf,x1,y2,x1,y1,layer);}
+    private void line(StringBuilder dxf,double x1,double y1,double x2,double y2,String layer){pair(dxf,0,"LINE");pair(dxf,8,layer);pair(dxf,10,x1);pair(dxf,20,y1);pair(dxf,11,x2);pair(dxf,21,y2);}
+    private void circle(StringBuilder dxf,double x,double y,double r,String layer){pair(dxf,0,"CIRCLE");pair(dxf,8,layer);pair(dxf,10,x);pair(dxf,20,y);pair(dxf,40,r);}
+    private void text(StringBuilder dxf,double x,double y,double h,String value,String layer){pair(dxf,0,"TEXT");pair(dxf,8,layer);pair(dxf,10,x);pair(dxf,20,y);pair(dxf,40,h);pair(dxf,1,value);}
+    private void pair(StringBuilder dxf,Integer code,Object value){dxf.append(code).append('\n').append(value==null?"":value).append('\n');}
+    private String ascii(String value){return value==null?"":value.replaceAll("[^\\x20-\\x7E]","_");}
 }
