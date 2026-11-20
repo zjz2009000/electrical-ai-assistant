@@ -5,3 +5,10 @@ apply-*.ps1
 repair-*.ps1
 
 data/
+
+# Generated CAD artifacts
+*-preview.svg
+preview-*.svg
+spec-v*.json
+drawing-v*.dxf
+data/
