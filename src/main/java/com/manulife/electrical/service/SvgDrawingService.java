@@ -1,86 +1,116 @@
 package com.manulife.electrical.service;
 
-import com.manulife.electrical.model.DeviceSpec;
-import com.manulife.electrical.model.DrawingSpec;
-import com.manulife.electrical.model.SymbolDefinition;
+import com.manulife.electrical.model.*;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Service
 public class SvgDrawingService {
 
-    private static final Set<String> POWER_TYPES = Set.of("MCCB", "CONTACTOR_MAIN", "OVERLOAD_MAIN", "VFD", "TERMINAL_BLOCK", "MOTOR");
-    private static final Set<String> CONTROL_TYPES = Set.of("CONTROL_FUSE", "ESTOP_NC", "PUSHBUTTON_NC", "OVERLOAD_NC", "SELECTOR", "PUSHBUTTON_NO", "REMOTE_CONTACT_NO", "CONTACTOR_AUX_NO", "CONTACTOR_COIL");
-    private final SymbolLibraryService symbolLibraryService;
+    private final SymbolLibraryService symbols;
 
-    public SvgDrawingService(SymbolLibraryService symbolLibraryService) {
-        this.symbolLibraryService = symbolLibraryService;
-    }
+    public SvgDrawingService(SymbolLibraryService symbols) { this.symbols = symbols; }
 
     public String render(DrawingSpec spec) {
-        StringBuilder svg = startSvg(spec);
-        renderSeries(svg, spec.devices().stream().filter(device -> POWER_TYPES.contains(device.type())).toList(), 80, 210, 52);
-        svg.append(text(55, 335, "section", "控制回路"));
-        renderControl(svg, spec.devices().stream().filter(device -> CONTROL_TYPES.contains(device.type())).toList());
-        svg.append(text(55, 600, "section", "DCS I/O"));
-        renderSeries(svg, spec.devices().stream().filter(device -> device.type().startsWith("DCS")).toList(), 90, 660, 65);
-        svg.append("<rect x=\"45\" y=\"760\" width=\"1310\" height=\"75\" fill=\"#fff7d6\" stroke=\"#d97706\"/>");
-        svg.append(text(65, 792, "label", "工程预览：短路能力、保护整定、电缆选型、急停安全等级及DCS接点类型未经确认，不得签发施工图。"));
-        svg.append(text(1110, 820, "small", "图框 ENTERPRISE_A3"));
+        Layout layout = Layout.create(spec);
+        StringBuilder svg = new StringBuilder();
+        svg.append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1500\" height=\"980\" viewBox=\"0 0 1500 980\">");
+        svg.append("<style>text{font-family:Arial,'Microsoft YaHei',sans-serif;fill:#111}.wire{stroke:#111;stroke-width:2;fill:none}.power{stroke:#b91c1c}.control{stroke:#1d4ed8}.dcs{stroke:#047857}.pe{stroke:#15803d;stroke-dasharray:6 4}.device{stroke:#111;stroke-width:2;fill:#fff}.title{font-size:25px;font-weight:bold}.section{font-size:19px;font-weight:bold}.label{font-size:14px}.small{font-size:12px}.junction{fill:#111}</style>");
+        svg.append("<rect x=\"20\" y=\"20\" width=\"1460\" height=\"940\" fill=\"white\" stroke=\"#111\" stroke-width=\"2\"/>");
+        svg.append(text(50, 55, "title", esc(spec.title())));
+        svg.append(text(50, 82, "small", "图号: " + esc(spec.drawingNumber()) + "　模板: " + esc(spec.templateId()) + "　版本: " + esc(spec.revision())));
+        svg.append(text(45, 120, "section", "主回路"));
+        svg.append(text(45, 350, "section", "控制回路"));
+        svg.append(text(45, 695, "section", "DCS I/O 与反馈"));
+        for (DeviceSpec device : spec.devices()) svg.append(drawDevice(device, layout.boxes.get(device.tag())));
+        for (NetSpec net : spec.nets()) svg.append(drawNet(net, layout));
+        svg.append("<rect x=\"45\" y=\"875\" width=\"1410\" height=\"55\" fill=\"#fff7d6\" stroke=\"#d97706\"/>");
+        svg.append(text(65, 908, "label", "拓扑已按NetSpec绘制；短路能力、保护整定、DCS干/湿接点和急停安全等级仍需确认。"));
         svg.append("</svg>");
         return svg.toString();
     }
 
-    private StringBuilder startSvg(DrawingSpec spec) {
-        StringBuilder svg = new StringBuilder();
-        svg.append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1400\" height=\"900\" viewBox=\"0 0 1400 900\">");
-        svg.append("<style>text{font-family:Arial,'Microsoft YaHei',sans-serif;fill:#111}.wire{stroke:#111;stroke-width:2;fill:none}.device{stroke:#111;stroke-width:2;fill:#fff}.title{font-size:25px;font-weight:bold}.section{font-size:21px;font-weight:bold}.label{font-size:16px}.small{font-size:13px}</style>");
-        svg.append("<rect x=\"20\" y=\"20\" width=\"1360\" height=\"860\" fill=\"white\" stroke=\"#111\" stroke-width=\"2\"/>");
-        svg.append(text(50, 58, "title", escape(spec.title())));
-        svg.append(text(50, 86, "small", "图号: " + escape(spec.drawingNumber()) + "　模板: " + escape(spec.templateId()) + "　版本: " + escape(spec.revision())));
-        svg.append(text(55, 130, "section", "主回路"));
-        return svg;
+    private String drawDevice(DeviceSpec device, Box box) {
+        if (box == null) return "";
+        SymbolDefinition symbol = symbols.get(device.symbolId());
+        StringBuilder result = new StringBuilder("<g>");
+        if ("IEC_MOTOR_3P".equals(symbol.id())) result.append("<circle class=\"device\" cx=\"").append(box.centerX()).append("\" cy=\"").append(box.centerY()).append("\" r=\"").append(Math.min(box.w, box.h) / 2).append("\"/>");
+        else result.append("<rect class=\"device\" x=\"").append(box.x).append("\" y=\"").append(box.y).append("\" width=\"").append(box.w).append("\" height=\"").append(box.h).append("\"/>");
+        result.append(text(box.x + 4, box.centerY() + 4, "label", esc(displayTag(device))));
+        result.append(text(box.x, box.y + box.h + 15, "small", esc(symbol.displayName())));
+        result.append("</g>");
+        return result.toString();
     }
 
-    private void renderControl(StringBuilder svg, List<DeviceSpec> devices) {
-        double x = 75;
-        double y = 430;
-        double right = -1;
-        for (DeviceSpec device : devices) {
-            if ("CONTACTOR_AUX_NO".equals(device.type()) && "RUN_FEEDBACK_CONTACT".equals(device.function())) continue;
-            SymbolDefinition symbol = symbolLibraryService.get(device.symbolId());
-            if (right > 0) svg.append(line(right, y, x, y));
-            svg.append(renderSymbol(device, symbol, x, y));
-            right = x + symbol.width() * 2.2;
-            x = right + 35;
-            if (x > 1260) { x = 75; y += 105; right = -1; }
+    private String drawNet(NetSpec net, Layout layout) {
+        List<Point> points = net.terminals().stream().map(layout::terminal).filter(Objects::nonNull).toList();
+        if (points.size() < 2) return "";
+        Point root = points.get(0);
+        String css = switch (net.circuitType()) { case "POWER" -> "wire power"; case "DCS" -> "wire dcs"; case "PE" -> "wire pe"; default -> "wire control"; };
+        StringBuilder path = new StringBuilder();
+        for (int index = 1; index < points.size(); index++) {
+            Point target = points.get(index);
+            double middleX = (root.x + target.x) / 2;
+            path.append("<path class=\"").append(css).append("\" d=\"M ").append(root.x).append(' ').append(root.y)
+                    .append(" H ").append(middleX).append(" V ").append(target.y).append(" H ").append(target.x).append("\"/>");
         }
+        if (points.size() > 2) path.append("<circle class=\"junction\" cx=\"").append(root.x).append("\" cy=\"").append(root.y).append("\" r=\"4\"/>");
+        path.append(text(root.x + 3, root.y - 5, "small", esc(net.netNumber())));
+        return path.toString();
     }
 
-    private void renderSeries(StringBuilder svg, List<DeviceSpec> devices, double startX, double y, double gap) {
-        double x = startX;
-        double right = -1;
-        for (DeviceSpec device : devices) {
-            SymbolDefinition symbol = symbolLibraryService.get(device.symbolId());
-            if (right > 0) svg.append(line(right, y, x, y));
-            svg.append(renderSymbol(device, symbol, x, y));
-            right = x + symbol.width() * 2.2;
-            x = right + gap;
-        }
-    }
-
-    private String renderSymbol(DeviceSpec device, SymbolDefinition symbol, double x, double y) {
-        double width = symbol.width() * 2.2;
-        double height = symbol.height() * 2.2;
-        String shape = "IEC_MOTOR_3P".equals(symbol.id())
-                ? "<circle class=\"device\" cx=\"" + (x + width / 2) + "\" cy=\"" + y + "\" r=\"" + (height / 2) + "\"/>"
-                : "<rect class=\"device\" x=\"" + x + "\" y=\"" + (y - height / 2) + "\" width=\"" + width + "\" height=\"" + height + "\"/>";
-        return "<g>" + shape + text(x + 5, y + 4, "label", escape(device.tag())) + text(x, y + height / 2 + 18, "small", escape(symbol.displayName())) + "</g>";
-    }
-
-    private String line(double x1, double y1, double x2, double y2) { return "<line class=\"wire\" x1=\"" + x1 + "\" y1=\"" + y1 + "\" x2=\"" + x2 + "\" y2=\"" + y2 + "\"/>"; }
+    private String displayTag(DeviceSpec device) { return device.attributes().getOrDefault("DEVICE_TAG", device.tag()); }
     private String text(double x, double y, String cssClass, String value) { return "<text x=\"" + x + "\" y=\"" + y + "\" class=\"" + cssClass + "\">" + value + "</text>"; }
-    private String escape(String value) { return value == null ? "" : value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
+    private String esc(String value) { return value == null ? "" : value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
+
+    private record Point(double x, double y) {}
+    private record Box(double x, double y, double w, double h) { double centerX() { return x + w / 2; } double centerY() { return y + h / 2; } }
+
+    private static final class Layout {
+        private final Map<String, Box> boxes = new LinkedHashMap<>();
+        private final Map<String, Point> terminals = new HashMap<>();
+        private final Map<String, Point> externals = new HashMap<>();
+
+        static Layout create(DrawingSpec spec) {
+            Layout layout = new Layout();
+            layout.externals.put("SOURCE.L1/L2/L3", new Point(55, 210));
+            layout.externals.put("SOURCE.PE", new Point(55, 300));
+            layout.externals.put("CONTROL_L", new Point(55, 430));
+            layout.externals.put("CONTROL_N", new Point(1425, 430));
+            layout.externals.put("DI_SUPPLY", new Point(55, 780));
+            layout.externals.put("DI_COMMON", new Point(1425, 780));
+            double powerX = 130;
+            double controlX = 130;
+            double dcsX = 130;
+            for (DeviceSpec device : spec.devices()) {
+                double width = Math.max(55, 2.2 * 18);
+                double height = 42;
+                double x;
+                double y;
+                if (Set.of("MCCB", "CONTACTOR_MAIN", "OVERLOAD_MAIN", "VFD", "TERMINAL_BLOCK", "MOTOR").contains(device.type())) { x = powerX; y = 185; powerX += 190; }
+                else if (device.type().startsWith("DCS") || Set.of("OVERLOAD_NO", "SELECTOR_AUX_NO", "RELAY_COIL").contains(device.type())) { x = dcsX; y = 755; dcsX += 155; }
+                else { x = controlX; y = 405; controlX += 110; if (controlX > 1320) { controlX = 130; y = 525; } }
+                Box box = new Box(x, y, width, height);
+                layout.boxes.put(device.tag(), box);
+                List<String> names = switch (device.type()) {
+                    case "MCCB", "CONTACTOR_MAIN", "OVERLOAD_MAIN", "VFD", "TERMINAL_BLOCK" -> List.of("IN", "OUT", "PE");
+                    case "MOTOR" -> List.of("U/V/W", "PE");
+                    default -> List.of();
+                };
+                for (String terminal : names) layout.terminals.put(device.tag() + "." + terminal, terminalPoint(box, terminal));
+                SymbolDefinition symbol = new SymbolLibraryService().get(device.symbolId());
+                int count = symbol.terminals().size();
+                for (int index = 0; index < count; index++) {
+                    String terminal = symbol.terminals().get(index);
+                    layout.terminals.putIfAbsent(device.tag() + "." + terminal, contactPoint(box, index, count));
+                }
+            }
+            return layout;
+        }
+
+        Point terminal(String reference) { return terminals.getOrDefault(reference, externals.get(reference)); }
+        private static Point terminalPoint(Box box, String terminal) { if ("IN".equals(terminal) || "U/V/W".equals(terminal)) return new Point(box.x, box.centerY()); if ("PE".equals(terminal)) return new Point(box.centerX(), box.y + box.h); return new Point(box.x + box.w, box.centerY()); }
+        private static Point contactPoint(Box box, int index, int total) { return index % 2 == 0 ? new Point(box.x, box.centerY()) : new Point(box.x + box.w, box.centerY()); }
+    }
 }
