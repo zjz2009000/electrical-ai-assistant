@@ -1,0 +1,111 @@
+﻿{
+    "spec":  {
+                 "documentType":  "MOTOR_CONTROL_SCHEMATIC",
+                 "standardProfile":  "ENTERPRISE_ELECTRICAL_V1",
+                 "drawingNumber":  "ELEC-P-101-001",
+                 "title":  "P-101 çµæºæ§å¶åçå¾",
+                 "paperSize":  "A3",
+                 "revision":  "P0",
+                 "language":  "zh-CN",
+                 "loadTag":  "P-101",
+                 "description":  "æ°´æ³µçµæº",
+                 "voltageV":  380,
+                 "phases":  3,
+                 "frequencyHz":  50,
+                 "ratedPowerKw":  15.0,
+                 "startingMethod":  "DOL",
+                 "controlVoltageV":  220,
+                 "localControl":  true,
+                 "remoteControl":  true,
+                 "emergencyStop":  true,
+                 "runFeedback":  true,
+                 "faultFeedback":  true,
+                 "remoteModeFeedback":  true,
+                 "fireInterlock":  false,
+                 "bypassRequired":  false,
+                 "devices":  [
+                                 {
+                                     "tag":  "QF1",
+                                     "type":  "MCCB",
+                                     "function":  "SHORT_CIRCUIT_PROTECTION",
+                                     "parameters":  {
+                                                        "poles":  "3",
+                                                        "voltageV":  "380"
+                                                    }
+                                 },
+                                 {
+                                     "tag":  "KM1",
+                                     "type":  "CONTACTOR",
+                                     "function":  "MOTOR_SWITCHING",
+                                     "parameters":  {
+                                                        "coilVoltageV":  "220"
+                                                    }
+                                 },
+                                 {
+                                     "tag":  "FR1",
+                                     "type":  "OVERLOAD_RELAY",
+                                     "function":  "OVERLOAD_PROTECTION",
+                                     "parameters":  {
+
+                                                    }
+                                 },
+                                 {
+                                     "tag":  "M1",
+                                     "type":  "MOTOR",
+                                     "function":  "LOAD",
+                                     "parameters":  {
+                                                        "ratedPowerKw":  "15.0",
+                                                        "voltageV":  "380"
+                                                    }
+                                 }
+                             ],
+                 "connections":  [
+                                     {
+                                         "from":  "L1/L2/L3",
+                                         "to":  "QF1.IN",
+                                         "wireNumber":  "P001"
+                                     },
+                                     {
+                                         "from":  "QF1.OUT",
+                                         "to":  "KM1.IN",
+                                         "wireNumber":  "P002"
+                                     },
+                                     {
+                                         "from":  "KM1.OUT",
+                                         "to":  "FR1.IN",
+                                         "wireNumber":  "P003"
+                                     },
+                                     {
+                                         "from":  "FR1.OUT",
+                                         "to":  "M1.U/V/W",
+                                         "wireNumber":  "P004"
+                                     },
+                                     {
+                                         "from":  "PE",
+                                         "to":  "M1.PE",
+                                         "wireNumber":  "PE"
+                                     }
+                                 ],
+                 "openQuestions":  [
+                                       {
+                                           "field":  "shortCircuitCurrentKa",
+                                           "question":  "è¯·ç¡®è®¤å®è£\u0085ç¹é¢æç­è·¯çµæµï¼ç¨äºç¡®å®ä¿æ¤å¨ä»¶åæ­è½åã",
+                                           "severity":  "BLOCKING"
+                                       },
+                                       {
+                                           "field":  "earthingSystem",
+                                           "question":  "è¯·ç¡®è®¤æ¥å°ç³»ç»ï¼ä¾å¦TN-Sã",
+                                           "severity":  "WARNING"
+                                       }
+                                   ]
+             },
+    "validationIssues":  [
+                             {
+                                 "code":  "E007",
+                                 "severity":  "BLOCKING",
+                                 "field":  "openQuestions",
+                                 "message":  "å­å¨æªç¡®è®¤çé»æ­é®é¢ï¼å½åå¾çº¸ä»\u0085å¯é¢è§ï¼ä¸å¯ç­¾åã"
+                             }
+                         ],
+    "renderable":  true
+}

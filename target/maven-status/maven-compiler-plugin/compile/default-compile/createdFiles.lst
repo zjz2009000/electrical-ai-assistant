@@ -1,0 +1,16 @@
+com\manulife\electrical\model\DeviceSpec.class
+com\manulife\electrical\ElectricalAiAssistantApplication.class
+com\manulife\electrical\controller\DrawingController.class
+com\manulife\electrical\service\RuleValidationService.class
+com\manulife\electrical\model\RequirementRequest.class
+com\manulife\electrical\exception\GlobalExceptionHandler.class
+com\manulife\electrical\model\ConnectionSpec.class
+com\manulife\electrical\service\DxfDrawingService.class
+com\manulife\electrical\model\DesignResponse.class
+com\manulife\electrical\model\DrawingSpec.class
+com\manulife\electrical\model\StartingMethod.class
+com\manulife\electrical\model\ValidationIssue.class
+com\manulife\electrical\service\RequirementParserService.class
+com\manulife\electrical\service\SvgDrawingService.class
+com\manulife\electrical\model\OpenQuestion.class
+com\manulife\electrical\model\Severity.class
