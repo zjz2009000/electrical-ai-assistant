@@ -12,3 +12,8 @@ preview-*.svg
 spec-v*.json
 drawing-v*.dxf
 data/
+
+# Local diagnostic output
+context-root-cause.txt
+mvn-verify-*.log
+*-context-test.log

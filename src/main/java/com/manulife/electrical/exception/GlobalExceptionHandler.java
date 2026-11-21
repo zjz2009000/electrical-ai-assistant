@@ -1,5 +1,8 @@
 package com.manulife.electrical.exception;
 
+import com.manulife.electrical.service.RequirementProviderException;
+import com.manulife.electrical.service.RequirementProviderUnavailableException;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -33,6 +36,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(error("UNSUPPORTED_MEDIA_TYPE", "请求Content-Type不受支持：" + ex.getContentType()));
     }
 
+    @ExceptionHandler(RequirementProviderUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> aiProviderUnavailable(RequirementProviderUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(error("AI_PROVIDER_UNAVAILABLE", ex.getMessage()));
+    }
+
+    @ExceptionHandler(RequirementProviderException.class)
+    public ResponseEntity<Map<String, Object>> aiProviderError(RequirementProviderException ex) {
+        log.warn("AI provider request failed: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(error("AI_PROVIDER_ERROR", "AI Provider调用失败，请稍后重试或使用RULE模式。"));
+    }
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> unexpected(Exception ex) {
         log.error("Unhandled exception", ex);

@@ -1,0 +1,117 @@
+package com.manulife.electrical.service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.manulife.electrical.config.RequirementAiProperties;
+import com.manulife.electrical.model.RequirementParseMetadata;
+import com.manulife.electrical.model.RequirementParseResult;
+import com.manulife.electrical.model.RequirementProviderType;
+import com.manulife.electrical.model.RequirementSpec;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class OpenAiCompatibleRequirementProvider implements RequirementProvider {
+
+    private static final String SYSTEM_PROMPT = """
+            You extract electrical motor-control requirements into JSON.
+            Return exactly one JSON object and no markdown.
+            Use only fields defined by RequirementSpec.
+            Unknown or missing facts must be null. Never guess shortCircuitCurrentKa, dcsIoType, or fireInterlockType.
+            Do not interpret a mention of bypass as requiring bypass. Respect negations such as 不需要旁路, 无需旁路, 不设旁路.
+            Ordinary stop or fire stop must never be treated as STO unless STO is explicit.
+            Enum values:
+            startingMethod: DOL, VFD
+            vfdControlMode: TWO_WIRE_MAINTAINED, THREE_WIRE_PULSE, or null
+            frequencyReferenceType: ANALOG_4_20_MA, ANALOG_0_10_V, FIELDBUS, LOCAL_KEYPAD, UNCONFIRMED, or null
+            dcsIoType: DRY_CONTACT, WET_CONTACT_24VDC, UNCONFIRMED, or null
+            fireInterlockType: NORMAL_DI, STO, UNCONFIRMED, or null
+            """;
+
+    private final RequirementAiProperties properties;
+    private final RequirementSpecValidator validator;
+    private final ObjectMapper transportMapper;
+    private final ObjectMapper strictMapper;
+    private final HttpClient httpClient;
+
+    @Autowired
+    public OpenAiCompatibleRequirementProvider(RequirementAiProperties properties, RequirementSpecValidator validator, ObjectMapper objectMapper) {
+        this(properties, validator, objectMapper, HttpClient.newBuilder().connectTimeout(properties.getConnectTimeout()).build());
+    }
+
+    OpenAiCompatibleRequirementProvider(RequirementAiProperties properties, RequirementSpecValidator validator, ObjectMapper objectMapper, HttpClient httpClient) {
+        this.properties = properties;
+        this.validator = validator;
+        this.transportMapper = objectMapper;
+        this.strictMapper = objectMapper.copy()
+                .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .enable(DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS);
+        this.httpClient = httpClient;
+    }
+
+    public Boolean isAvailable() { return properties.isConfigured(); }
+
+    @Override
+    public RequirementParseResult parse(String requirement) {
+        if (requirement == null || requirement.isBlank()) throw new IllegalArgumentException("requirement不能为空。");
+        if (!isAvailable()) throw new RequirementProviderUnavailableException("AI Provider未启用或配置不完整。");
+        try {
+            String requestBody = transportMapper.writeValueAsString(Map.of(
+                    "model", properties.getModel(),
+                    "temperature", 0,
+                    "response_format", Map.of("type", "json_object"),
+                    "messages", List.of(
+                            Map.of("role", "system", "content", SYSTEM_PROMPT),
+                            Map.of("role", "user", "content", requirement)
+                    )
+            ));
+            HttpRequest request = HttpRequest.newBuilder(resolveEndpoint())
+                    .timeout(properties.getReadTimeout())
+                    .header("Authorization", "Bearer " + properties.getApiKey())
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody, StandardCharsets.UTF_8))
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                throw new RequirementProviderException("AI Provider调用失败，HTTP " + response.statusCode() + "。");
+            }
+            RequirementSpec spec = strictMapper.readValue(extractContent(response.body()), RequirementSpec.class);
+            validator.requireValid(spec);
+            return new RequirementParseResult(spec, new RequirementParseMetadata(
+                    RequirementProviderType.OPENAI_COMPATIBLE, properties.getModel(), false, List.of()));
+        } catch (RequirementProviderException | IllegalArgumentException ex) {
+            throw ex;
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new RequirementProviderException("AI Provider调用被中断。", ex);
+        } catch (IOException ex) {
+            throw new RequirementProviderException("AI Provider调用或响应解析失败。", ex);
+        }
+    }
+
+    private URI resolveEndpoint() {
+        String baseUrl = properties.getBaseUrl().trim();
+        if (baseUrl.endsWith("/v1/chat/completions")) return URI.create(baseUrl);
+        return URI.create((baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl) + "/v1/chat/completions");
+    }
+
+    private String extractContent(String responseBody) throws JsonProcessingException {
+        JsonNode root = transportMapper.readTree(responseBody);
+        JsonNode content = root.path("choices").path(0).path("message").path("content");
+        if (!content.isTextual() || content.asText().isBlank()) throw new RequirementProviderException("AI Provider返回空的结构化内容。");
+        String value = content.asText().trim();
+        if (value.startsWith("```")) throw new RequirementProviderException("AI Provider未遵守纯JSON输出约束。");
+        return value;
+    }
+}
