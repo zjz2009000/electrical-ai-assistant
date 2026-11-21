@@ -15,7 +15,7 @@
   async function checkHealth() { try { const health=await requestJson('/actuator/health'); setBadge(el('healthBadge'),health.status==='UP'?'服务正常':health.status,health.status==='UP'?'success':'danger'); } catch { setBadge(el('healthBadge'),'服务不可用','danger'); } }
   async function generateDesign() {
     const requirement=el('requirement').value.trim(); if(!requirement)return toast('请输入设计需求。'); setBusy(el('generateButton'),true,'生成中...');
-    try { state.response=await requestJson('/api/v1/drawings/design',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify({requirement})}); renderResult(); await renderPreview(); el('resultArea').classList.remove('hidden'); el('resultArea').scrollIntoView({behavior:'smooth',block:'start'}); }
+    try { state.response=await requestJson('/api/v1/drawings/design-with-provider',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify({requirement,parserMode:el('parserMode').value})}); renderResult(); await renderPreview(); el('resultArea').classList.remove('hidden'); el('resultArea').scrollIntoView({behavior:'smooth',block:'start'}); }
     catch(error){toast(error.message);} finally{setBusy(el('generateButton'),false,'生成设计');}
   }
   function renderResult() {
@@ -26,7 +26,13 @@
     setBadge(el('renderableBadge'),renderable?(blocked?'工程预览可用 · 不可签发':'预览与发布校核通过'):'不可生成',renderable?(blocked?'warning':'success'):'danger');
     const modes=[spec.localControl?'就地':null,spec.remoteControl?'DCS远程':null].filter(Boolean).join(' + ')||'未指定';
     el('designSummary').innerHTML=definitionRows([['模板',spec.templateId],['图号',spec.drawingNumber],['设备',`${spec.loadTag} · ${spec.description}`],['主回路',`${spec.voltageV} V / ${spec.phases}相 / ${spec.frequencyHz} Hz`],['额定功率',`${spec.ratedPowerKw??'待确认'} kW`],['启动方式',spec.startingMethod],['控制电源',`${spec.controlVoltageV} V`],['控制方式',modes],['版本',spec.revision]]);
+    renderParserMetadata(state.response.parserMetadata);
     renderIssues(effectiveIssues,spec.openQuestions||[]); renderDevices(spec.devices||[]); renderNets(spec.nets||[]);
+  }
+  function renderParserMetadata(metadata) {
+    if (!metadata) return;
+    const warnings=(metadata.warnings||[]).map(escapeHtml).join('；');
+    el('parserMetadata').innerHTML=`Provider：<strong>${escapeHtml(metadata.provider)}</strong> · 模型：${escapeHtml(metadata.model||'无')} · 回退：${metadata.fallbackUsed?'是':'否'}${warnings?`<br>警告：${warnings}`:''}`;
   }
   function renderIssues(validationIssues,questions) {
     const items=[...validationIssues.map(issue=>({severity:issue.severity,code:issue.code,title:issue.message,detail:issue.field})),...questions.map(question=>({severity:question.severity,code:'QUESTION',title:question.question,detail:question.field}))];
