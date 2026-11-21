@@ -1,5 +1,6 @@
 server:
   port: 8090
+
 spring:
   application:
     name: electrical-ai-assistant
@@ -11,11 +12,20 @@ spring:
     time-zone: Asia/Hong_Kong
     deserialization:
       adjust-dates-to-context-time-zone: false
+
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+
 electrical-ai:
   symbol-mapping-file: data/symbol-mappings.json
   block-asset-file: data/block-assets.json
+  ai:
+    enabled: ${ELECTRICAL_AI_ENABLED:false}
+    base-url: ${ELECTRICAL_AI_BASE_URL:}
+    api-key: ${ELECTRICAL_AI_API_KEY:}
+    model: ${ELECTRICAL_AI_MODEL:}
+    connect-timeout: ${ELECTRICAL_AI_CONNECT_TIMEOUT:5s}
+    read-timeout: ${ELECTRICAL_AI_READ_TIMEOUT:30s}

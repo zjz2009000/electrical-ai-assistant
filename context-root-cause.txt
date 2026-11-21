@@ -1,0 +1,76 @@
+﻿
+> target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:27:Caused by: 
+org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'openAiCompatibleRequirementProvider' 
+defined in file [C:\Users\zhanzan\Documents\project\ms-copilot-project\electrical-ai-assistant\target\classes\com\manulife\electrica
+l\service\OpenAiCompatibleRequirementProvider.class]: Failed to instantiate 
+[com.manulife.electrical.service.OpenAiCompatibleRequirementProvider]: No default constructor found
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:28:	at org.springframework.beans.facto
+ry.support.AbstractAutowireCapableBeanFactory.instantiateBean(AbstractAutowireCapableBeanFactory.java:1333)
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:29:	at org.springframework.beans.facto
+ry.support.AbstractAutowireCapableBeanFactory.createBeanInstance(AbstractAutowireCapableBeanFactory.java:1218)
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:30:	at org.springframework.beans.facto
+ry.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:563)
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:31:	at 
+org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:523)
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:32:	at 
+org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:336)
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:33:	at 
+org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:288)
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:34:	at 
+org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:334)
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:35:	at 
+org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:199)
+> target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:54:Caused by: 
+org.springframework.beans.BeanInstantiationException: Failed to instantiate 
+[com.manulife.electrical.service.OpenAiCompatibleRequirementProvider]: No default constructor found
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:55:	at 
+org.springframework.beans.factory.support.SimpleInstantiationStrategy.instantiate(SimpleInstantiationStrategy.java:118)
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:56:	at org.springframework.beans.facto
+ry.support.AbstractAutowireCapableBeanFactory.instantiateBean(AbstractAutowireCapableBeanFactory.java:1327)
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:57:	... 43 more
+> target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:58:Caused by: 
+java.lang.NoSuchMethodException: com.manulife.electrical.service.OpenAiCompatibleRequirementProvider.<init>()
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:59:	at 
+java.base/java.lang.Class.getConstructor0(Class.java:3763)
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:60:	at 
+java.base/java.lang.Class.getDeclaredConstructor(Class.java:2932)
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:61:	at 
+org.springframework.beans.factory.support.SimpleInstantiationStrategy.instantiate(SimpleInstantiationStrategy.java:114)
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:62:	... 44 more
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:63:
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:64:com.manulife.electrical.controller.
+CadManagerStaticResourceTest.managerPathWithTrailingSlashShouldForwardToIndex -- Time elapsed: 0.002 s <<< ERROR!
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:65:java.lang.IllegalStateException: 
+ApplicationContext failure threshold (1) exceeded: skipping repeated attempt to load context for 
+[WebMergedContextConfiguration@64763e49 testClass = com.manulife.electrical.controller.CadManagerStaticResourceTest, locations = 
+[], classes = [com.manulife.electrical.ElectricalAiAssistantApplication], contextInitializerClasses = [], activeProfiles = [], 
+propertySourceDescriptors = [], propertySourceProperties = 
+["org.springframework.boot.test.context.SpringBootTestContextBootstrapper=true"], contextCustomizers = 
+[[ImportsContextCustomizer@23468512 key = 
+[org.springframework.boot.test.autoconfigure.web.servlet.MockMvcWebDriverAutoConfiguration, 
+org.springframework.boot.test.autoconfigure.web.servlet.MockMvcAutoConfiguration, 
+org.springframework.boot.autoconfigure.security.oauth2.client.servlet.OAuth2ClientAutoConfiguration, 
+org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration, 
+org.springframework.boot.autoconfigure.security.servlet.SecurityFilterAutoConfiguration, 
+org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration, 
+org.springframework.boot.autoconfigure.security.oauth2.resource.servlet.OAuth2ResourceServerAutoConfiguration, 
+org.springframework.boot.test.autoconfigure.web.servlet.MockMvcSecurityConfiguration, 
+org.springframework.boot.test.autoconfigure.web.servlet.MockMvcWebClientAutoConfiguration, 
+org.springframework.boot.test.autoconfigure.web.reactive.WebTestClientAutoConfiguration]], 
+org.springframework.boot.test.context.filter.ExcludeFilterContextCustomizer@5852c06f, 
+org.springframework.boot.test.json.DuplicateJsonObjectContextCustomizerFactory$DuplicateJsonObjectContextCustomizer@376a0d86, 
+org.springframework.boot.test.mock.mockito.MockitoContextCustomizer@0, 
+org.springframework.boot.test.web.client.TestRestTemplateContextCustomizer@b86de0d, org.springframework.boot.test.web.reactor.netty.
+DisableReactorResourceFactoryGlobalResourcesContextCustomizerFactory$DisableReactorResourceFactoryGlobalResourcesContextCustomizerCu
+stomizer@c667f46, org.springframework.boot.test.autoconfigure.OnFailureConditionReportContextCustomizerFactory$OnFailureConditionRep
+ortContextCustomizer@1b410b60, org.springframework.boot.test.autoconfigure.actuate.observability.ObservabilityContextCustomizerFacto
+ry$DisableObservabilityContextCustomizer@1f, 
+org.springframework.boot.test.autoconfigure.properties.PropertyMappingContextCustomizer@4b3fa0b3, 
+org.springframework.boot.test.autoconfigure.web.servlet.WebDriverContextCustomizer@14f232c4, 
+org.springframework.test.context.support.DynamicPropertiesContextCustomizer@0, 
+org.springframework.boot.test.context.SpringBootTestAnnotation@b0bc55f7], resourceBasePath = "src/main/webapp", contextLoader = 
+org.springframework.boot.test.context.SpringBootContextLoader, parent = null]
+  target\surefire-reports\com.manulife.electrical.controller.CadManagerStaticResourceTest.txt:66:	at org.springframework.test.contex
+t.cache.DefaultCacheAwareContextLoaderDelegate.loadContext(DefaultCacheAwareContextLoaderDelegate.java:145)
+
+
