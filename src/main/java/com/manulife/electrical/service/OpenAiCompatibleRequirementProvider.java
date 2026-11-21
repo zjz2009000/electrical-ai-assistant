@@ -65,7 +65,7 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
     @Override
     public RequirementParseResult parse(String requirement) {
         if (requirement == null || requirement.isBlank()) throw new IllegalArgumentException("requirement不能为空。");
-        if (!isAvailable()) throw new RequirementProviderException("AI Provider未启用或配置不完整。");
+        if (!isAvailable()) throw new RequirementProviderUnavailableException("AI Provider未启用或配置不完整。");
         try {
             String requestBody = transportMapper.writeValueAsString(Map.of(
                     "model", properties.getModel(),

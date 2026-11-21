@@ -37,12 +37,12 @@ class ProviderDesignControllerTest {
     }
 
     @Test
-    void forcedAiModeShouldReturnServerErrorWhenDisabled() throws Exception {
+    void forcedAiModeShouldReturnServiceUnavailableWhenDisabled() throws Exception {
         var body = java.util.Map.of("requirement", "测试需求", "parserMode", "AI");
         mockMvc.perform(post("/api/v1/drawings/design-with-provider")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsBytes(body)))
-                .andExpect(status().is5xxServerError())
-                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("AI_PROVIDER_UNAVAILABLE"));
     }
 }
