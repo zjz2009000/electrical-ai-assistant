@@ -1,0 +1,18 @@
+# Copy to application-local.yml only for local development.
+# Do not commit application-local.yml or real credentials.
+# Activate with: --spring.profiles.active=local
+
+electrical-ai:
+  ai:
+    enabled: false
+    base-url: ${ELECTRICAL_AI_BASE_URL:}
+    api-key: ${ELECTRICAL_AI_API_KEY:}
+    model: ${ELECTRICAL_AI_MODEL:}
+    connect-timeout: 5s
+    read-timeout: 30s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
