@@ -41,9 +41,9 @@ public class DxfDrawingService {
         header(dxf); tables(dxf, spec); blocks(dxf, spec);
         pair(dxf, 0, "SECTION"); pair(dxf, 2, "ENTITIES"); rectangle(dxf, 0, 0, 420, 297, "BORDER");
         text(dxf, 10, 283, 5, ascii(spec.drawingNumber() + " " + spec.loadTag()), "TEXT");
-        text(dxf, 10, 265, 4, "POWER CIRCUIT", "TEXT"); renderSeries(dxf, spec.devices().stream().filter(d -> POWER_TYPES.contains(d.type())).toList(), 25, 225, 52);
-        text(dxf, 10, 175, 4, "CONTROL CIRCUIT", "TEXT"); renderControl(dxf, spec.devices().stream().filter(d -> CONTROL_TYPES.contains(d.type())).toList());
-        text(dxf, 10, 72, 4, "DCS IO", "TEXT"); renderSeries(dxf, spec.devices().stream().filter(d -> d.type().startsWith("DCS")).toList(), 25, 45, 65);
+        text(dxf, 10, 265, 4, "POWER CIRCUIT", "TEXT"); renderSeries(dxf, spec, spec.devices().stream().filter(d -> POWER_TYPES.contains(d.type())).toList(), 25, 225, 52);
+        text(dxf, 10, 175, 4, "CONTROL CIRCUIT", "TEXT"); renderControl(dxf, spec, spec.devices().stream().filter(d -> CONTROL_TYPES.contains(d.type())).toList());
+        text(dxf, 10, 72, 4, "DCS IO", "TEXT"); renderSeries(dxf, spec, spec.devices().stream().filter(d -> d.type().startsWith("DCS")).toList(), 25, 45, 65);
         if (Boolean.TRUE.equals(approved)) {
             text(dxf, 10, 28, 3, "APPROVED FOR RELEASE", "TEXT");
             text(dxf, 10, 23, 2.5, ascii("REVISION " + revisionLabel), "TEXT");
@@ -92,17 +92,46 @@ public class DxfDrawingService {
         blockEnd(dxf);
     }
 
-    private void renderControl(StringBuilder dxf, List<DeviceSpec> devices) { double x=25,y=135,right=-1; for(DeviceSpec device:devices){ if("CONTACTOR_AUX_NO".equals(device.type())&&"RUN_FEEDBACK_CONTACT".equals(device.function()))continue; SymbolDefinition symbol=symbols.get(device.symbolId()); if(right>0)line(dxf,right,y,x,y,"CONTROL_WIRE"); insert(dxf,device,symbol,x,y); right=x+symbol.width(); x=right+18; if(x>385){x=25;y-=40;right=-1;}} }
-    private void renderSeries(StringBuilder dxf,List<DeviceSpec> devices,double startX,double y,double gap){double x=startX,right=-1;for(DeviceSpec device:devices){SymbolDefinition symbol=symbols.get(device.symbolId());if(right>0)line(dxf,right,y,x,y,"WIRE");insert(dxf,device,symbol,x,y);right=x+symbol.width();x=right+gap;}}
+    private void renderControl(StringBuilder dxf, DrawingSpec spec, List<DeviceSpec> devices) { double x=25,y=135,right=-1; for(DeviceSpec device:devices){ if("CONTACTOR_AUX_NO".equals(device.type())&&"RUN_FEEDBACK_CONTACT".equals(device.function()))continue; SymbolDefinition symbol=symbols.get(device.symbolId()); if(right>0)line(dxf,right,y,x,y,"CONTROL_WIRE"); insert(dxf,spec,device,symbol,x,y); right=x+symbol.width(); x=right+18; if(x>385){x=25;y-=40;right=-1;}} }
+    private void renderSeries(StringBuilder dxf,DrawingSpec spec,List<DeviceSpec> devices,double startX,double y,double gap){double x=startX,right=-1;for(DeviceSpec device:devices){SymbolDefinition symbol=symbols.get(device.symbolId());if(right>0)line(dxf,right,y,x,y,"WIRE");insert(dxf,spec,device,symbol,x,y);right=x+symbol.width();x=right+gap;}}
 
-    private void insert(StringBuilder dxf, DeviceSpec device, SymbolDefinition symbol, double x, double y) {
+    private void insert(StringBuilder dxf, DrawingSpec spec, DeviceSpec device, SymbolDefinition symbol, double x, double y) {
         String blockName = mappings.resolveBlockName(symbol.id(), symbol.blockName()); EnterpriseBlockAsset asset = assets.find(symbol.id());
         pair(dxf,0,"INSERT");pair(dxf,8,"DEVICE");pair(dxf,2,blockName);pair(dxf,10,x);pair(dxf,20,y);
-        if(asset!=null&&!asset.attributes().isEmpty()){pair(dxf,66,1);for(DxfAttributeDefinition attribute:asset.attributes())attrib(dxf,attribute,x,y,attributeValue(device,attribute.tag()));pair(dxf,0,"SEQEND");pair(dxf,8,"DEVICE");}
+        if(asset!=null&&!asset.attributes().isEmpty()){pair(dxf,66,1);for(DxfAttributeDefinition attribute:asset.attributes())attrib(dxf,attribute,x,y,attributeValue(spec,device,attribute.tag()));pair(dxf,0,"SEQEND");pair(dxf,8,"DEVICE");}
         else text(dxf,x,y-12,2.5,ascii(displayTag(device)),"TEXT");
     }
 
-    private String attributeValue(DeviceSpec device,String tag){if(tag==null)return"";String upper=tag.toUpperCase();if("TAG".equals(upper))return displayTag(device);if("RATING".equals(upper))return device.attributes().getOrDefault("RATING",device.attributes().getOrDefault("POWER","TBD"));if("ICU".equals(upper))return device.attributes().getOrDefault("ICU","TBD");return device.attributes().getOrDefault(tag,"TBD");}
+    private String attributeValue(DrawingSpec spec, DeviceSpec device, String tag) {
+        if (tag == null) return "";
+        String upper = tag.toUpperCase();
+        if ("TAG".equals(upper)) return displayTag(device);
+        if ("RATING".equals(upper)) return device.attributes().getOrDefault("RATING", device.attributes().getOrDefault("POWER", derivedRating(spec, device)));
+        if ("ICU".equals(upper)) return device.attributes().getOrDefault("ICU", "ICU BY SC STUDY");
+        if ("RANGE".equals(upper)) return device.attributes().getOrDefault("RANGE", frequencyReference(spec));
+        return device.attributes().getOrDefault(tag, "N/A");
+    }
+
+    private String derivedRating(DrawingSpec spec, DeviceSpec device) {
+        if ("MCCB".equals(device.type())) return breakerRating(spec);
+        if ("VFD".equals(device.type()) || "MOTOR".equals(device.type())) return electricalRating(spec);
+        return "N/A";
+    }
+
+    private String breakerRating(DrawingSpec spec) {
+        if (spec.ratedPowerKw() == null || spec.voltageV() == null || spec.voltageV() <= 0) return "RATING BY DESIGN";
+        double motorCurrent = spec.ratedPowerKw() * 1000.0 / (Math.sqrt(3.0) * spec.voltageV() * 0.85 * 0.90);
+        double designCurrent = motorCurrent * 1.25;
+        int[] standardRatings = {6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630};
+        for (int rating : standardRatings) if (rating >= designCurrent) return rating + " A";
+        return "RATING GT 630 A";
+    }
+
+    private String electricalRating(DrawingSpec spec) {
+        String power = spec.ratedPowerKw() == null ? "POWER N/A" : formatNumber(spec.ratedPowerKw()) + " kW";
+        String voltage = spec.voltageV() == null ? "VOLTAGE N/A" : spec.voltageV() + " V";
+        return power + " / " + voltage;
+    }
     private void attrib(StringBuilder dxf,DxfAttributeDefinition a,double x,double y,String value){pair(dxf,0,"ATTRIB");pair(dxf,8,"DEVICE");pair(dxf,10,x+a.x());pair(dxf,20,y+a.y());pair(dxf,40,a.height()==null||a.height()<=0?2.5:a.height());pair(dxf,1,ascii(value));pair(dxf,2,a.tag());pair(dxf,70,0);}
     private String releaseSummary(DrawingSpec spec) {
         String voltage = spec.voltageV() == null ? "VOLTAGE TBD" : spec.voltageV() + " V";
