@@ -12,8 +12,8 @@ import java.util.UUID;
 @Transactional
 public class DesignApprovalService {
     private static final String DEFAULT_ACTOR = "local-user";
-    private final DesignRepository designs; private final DesignRevisionRepository revisions; private final DesignApprovalEventRepository events; private final DesignSnapshotService snapshots;
-    public DesignApprovalService(DesignRepository designs, DesignRevisionRepository revisions, DesignApprovalEventRepository events, DesignSnapshotService snapshots) { this.designs = designs; this.revisions = revisions; this.events = events; this.snapshots = snapshots; }
+    private final DesignRepository designs; private final DesignRevisionRepository revisions; private final DesignApprovalEventRepository events; private final DesignSnapshotService snapshots; private final DesignReleaseService releaseService;
+    public DesignApprovalService(DesignRepository designs, DesignRevisionRepository revisions, DesignApprovalEventRepository events, DesignSnapshotService snapshots, DesignReleaseService releaseService) { this.designs = designs; this.revisions = revisions; this.events = events; this.snapshots = snapshots; this.releaseService = releaseService; }
 
     public DesignResponse submit(UUID designId, SubmitReviewRequest request) {
         DesignEntity design = locked(designId); verifyVersion(design, request.designVersion());
@@ -30,6 +30,7 @@ public class DesignApprovalService {
         DesignRevisionEntity revision = currentRevision(design, request.revisionNumber()); verifyRevision(revision);
         if (containsBlockingIssue(revision)) throw new DesignWorkflowException("存在BLOCKING校核项，不能批准。");
         transition(design, revision, ApprovalAction.APPROVE, DesignStatus.APPROVED, request.reviewer().trim(), request.comment());
+        releaseService.registerApproval(design, revision, request.reviewer().trim());
         return DesignResponse.from(design);
     }
 
