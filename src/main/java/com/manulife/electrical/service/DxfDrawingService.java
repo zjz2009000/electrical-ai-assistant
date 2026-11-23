@@ -100,8 +100,30 @@ public class DxfDrawingService {
         pair(dxf,0,"INSERT");pair(dxf,8,"DEVICE");pair(dxf,2,blockName);pair(dxf,10,x);pair(dxf,20,y);
         if(asset!=null&&!asset.attributes().isEmpty()){pair(dxf,66,1);for(DxfAttributeDefinition attribute:asset.attributes())attrib(dxf,attribute,x,y,attributeValue(spec,device,attribute.tag()));pair(dxf,0,"SEQEND");pair(dxf,8,"DEVICE");}
         else text(dxf,x,y-12,2.5,ascii(displayTag(device)),"TEXT");
+        renderDeviceAnnotations(dxf, spec, device, symbol, x, y, asset);
     }
 
+    private void renderDeviceAnnotations(StringBuilder dxf, DrawingSpec spec, DeviceSpec device, SymbolDefinition symbol, double x, double y, EnterpriseBlockAsset asset) {
+        Set<String> attributeTags = asset == null ? Set.of() : asset.attributes().stream().map(DxfAttributeDefinition::tag).filter(tag -> tag != null).map(String::toUpperCase).collect(java.util.stream.Collectors.toSet());
+        Boolean tagAlreadyRendered = asset == null || asset.attributes().isEmpty() || hasDeviceTag(attributeTags);
+        double annotationX = x;
+        double annotationY = y - Math.max(16.0, symbol.height() / 2.0 + 8.0);
+        if ("VFD".equals(device.type())) {
+            if (!tagAlreadyRendered) text(dxf, annotationX, annotationY, 2.5, ascii(displayTag(device)), "TEXT");
+            text(dxf, annotationX, annotationY - 5, 2.5, ascii(electricalRating(spec)), "TEXT");
+            text(dxf, annotationX, annotationY - 10, 2.5, ascii("FREQ REF " + frequencyReference(spec)), "TEXT");
+        } else if ("MOTOR".equals(device.type())) {
+            if (!tagAlreadyRendered) text(dxf, annotationX, annotationY, 2.5, ascii(displayTag(device)), "TEXT");
+            text(dxf, annotationX, annotationY - 5, 2.5, ascii(electricalRating(spec)), "TEXT");
+        } else if ("DCS_AO".equals(device.type())) {
+            if (!tagAlreadyRendered) text(dxf, annotationX, annotationY, 2.5, ascii(displayTag(device)), "TEXT");
+            text(dxf, annotationX, annotationY - 5, 2.5, ascii(frequencyReference(spec)), "TEXT");
+        }
+    }
+
+    private Boolean hasDeviceTag(Set<String> attributeTags) {
+        return attributeTags.contains("TAG") || attributeTags.contains("DEVICE_TAG") || attributeTags.contains("EQUIPMENT_TAG") || attributeTags.contains("DEVICE") || attributeTags.contains("TAG_NO");
+    }
     private String attributeValue(DrawingSpec spec, DeviceSpec device, String tag) {
         if (tag == null) return "";
         String upper = tag.toUpperCase();
@@ -175,7 +197,11 @@ public class DxfDrawingService {
         if (value.doubleValue() == Math.rint(value.doubleValue())) return Long.toString(value.longValue());
         return value.toString();
     }
-    private String displayTag(DeviceSpec d){return d.attributes().getOrDefault("DEVICE_TAG",d.tag());}
+    private String displayTag(DeviceSpec device) {
+        String tag = device.attributes().getOrDefault("DEVICE_TAG", device.tag());
+        if ("VFD".equals(device.type()) && tag != null && tag.toUpperCase().startsWith("MFD")) return "VFD" + tag.substring(3);
+        return tag;
+    }
     private void blockStart(StringBuilder dxf,String name,double x,double y){pair(dxf,0,"BLOCK");pair(dxf,8,"0");pair(dxf,2,name);pair(dxf,70,0);pair(dxf,10,x);pair(dxf,20,y);pair(dxf,30,0);pair(dxf,3,name);pair(dxf,1,"");}
     private void blockEnd(StringBuilder dxf){pair(dxf,0,"ENDBLK");pair(dxf,8,"0");}
     private void rectangle(StringBuilder dxf,double x1,double y1,double x2,double y2,String layer){line(dxf,x1,y1,x2,y1,layer);line(dxf,x2,y1,x2,y2,layer);line(dxf,x2,y2,x1,y2,layer);line(dxf,x1,y2,x1,y1,layer);}
