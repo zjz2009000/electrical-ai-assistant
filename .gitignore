@@ -17,3 +17,10 @@ data/
 context-root-cause.txt
 mvn-verify-*.log
 *-context-test.log
+
+# Local Spring profile with credentials
+application-local.yml
+
+# IntelliJ IDEA local metadata
+.idea/
+.idea/vcs.xml
