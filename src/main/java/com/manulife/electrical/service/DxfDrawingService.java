@@ -42,6 +42,7 @@ public class DxfDrawingService {
         pair(dxf, 0, "SECTION"); pair(dxf, 2, "ENTITIES"); rectangle(dxf, 0, 0, 420, 297, "BORDER");
         text(dxf, 10, 283, 5, ascii(spec.drawingNumber() + " " + spec.loadTag()), "TEXT");
         text(dxf, 10, 265, 4, "POWER CIRCUIT", "TEXT"); renderSeries(dxf, spec, spec.devices().stream().filter(d -> POWER_TYPES.contains(d.type())).toList(), 25, 225, 52);
+        renderThreePhasePowerNets(dxf, spec);
         text(dxf, 10, 175, 4, "CONTROL CIRCUIT", "TEXT"); renderControl(dxf, spec, spec.devices().stream().filter(d -> CONTROL_TYPES.contains(d.type())).toList());
         text(dxf, 10, 72, 4, "DCS IO", "TEXT"); renderSeries(dxf, spec, spec.devices().stream().filter(d -> d.type().startsWith("DCS")).toList(), 25, 45, 65);
         renderAnalogNets(dxf, spec);
@@ -88,6 +89,41 @@ public class DxfDrawingService {
         blockEnd(dxf);
     }
 
+    private void renderThreePhasePowerNets(StringBuilder dxf, DrawingSpec spec) {
+        Map<String, NetSpec> power = spec.nets().stream().filter(net -> "P001".equals(net.netNumber()) || "P002".equals(net.netNumber()) || "P003".equals(net.netNumber()) || "P004".equals(net.netNumber())).collect(java.util.stream.Collectors.toMap(NetSpec::netNumber, net -> net));
+        if (power.isEmpty()) return;
+        double[] phaseY = {252.0, 246.0, 240.0};
+        String[] sourcePhase = {"L1", "L2", "L3"};
+        String[] vfdInput = {"R", "S", "T"};
+        String[] vfdOutput = {"U", "V", "W"};
+        String[] motorTerminal = {"U1", "V1", "W1"};
+        double sourceX = 25, qfLeft = 80, qfRight = 105, vfdLeft = 155, vfdRight = 195, xtLeft = 245, xtRight = 270, motorX = 330;
+        rectangle(dxf, qfLeft, 236, qfRight, 257, "DEVICE");
+        rectangle(dxf, vfdLeft, 236, vfdRight, 257, "DEVICE");
+        rectangle(dxf, xtLeft, 236, xtRight, 257, "DEVICE");
+        text(dxf, qfLeft, 260, 2.4, "QF1", "TEXT");
+        text(dxf, vfdLeft, 260, 2.4, "VFD1", "TEXT");
+        text(dxf, xtLeft, 260, 2.4, "XT1", "TEXT");
+        text(dxf, motorX, 260, 2.4, "M1", "TEXT");
+        for (int index = 0; index < phaseY.length; index++) {
+            double y = phaseY[index];
+            drawPowerNet(dxf, power.get("P001"), sourceX, y, qfLeft, y, "SOURCE." + sourcePhase[index], "QF1.LINE." + sourcePhase[index]);
+            drawPowerNet(dxf, power.get("P002"), qfRight, y, vfdLeft, y, "QF1.LOAD." + sourcePhase[index], "VFD1." + vfdInput[index]);
+            drawPowerNet(dxf, power.get("P003"), vfdRight, y, xtLeft, y, "VFD1." + vfdOutput[index], "XT1." + (index + 1));
+            drawPowerNet(dxf, power.get("P004"), xtRight, y, motorX, y, "XT1." + (index + 1), "M1." + motorTerminal[index]);
+        }
+        text(dxf, 25, 232, 2.2, "THREE-PHASE TERMINAL WIRING", "TEXT");
+    }
+
+    private void drawPowerNet(StringBuilder dxf, NetSpec net, double x1, double y1, double x2, double y2, String from, String to) {
+        if (net == null) return;
+        line(dxf, x1, y1, x2, y2, "WIRE");
+        circle(dxf, x1, y1, 0.9, "TERMINAL");
+        circle(dxf, x2, y2, 0.9, "TERMINAL");
+        text(dxf, (x1 + x2) / 2.0 - 5.0, y1 + 1.5, 1.8, ascii(net.netNumber()), "TEXT");
+        text(dxf, x1, y1 - 2.5, 1.4, ascii(from), "TEXT");
+        text(dxf, x2 - 8.0, y2 - 2.5, 1.4, ascii(to), "TEXT");
+    }
     private void renderAnalogNets(StringBuilder dxf, DrawingSpec spec) {
         Map<String, NetSpec> analog = spec.nets().stream().filter(net -> "A001".equals(net.netNumber()) || "A002".equals(net.netNumber()) || "A003".equals(net.netNumber()) || "A004".equals(net.netNumber())).collect(java.util.stream.Collectors.toMap(NetSpec::netNumber, net -> net));
         if (analog.isEmpty()) return;
