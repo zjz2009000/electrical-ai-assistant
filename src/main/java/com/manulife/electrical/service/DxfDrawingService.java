@@ -44,6 +44,7 @@ public class DxfDrawingService {
         text(dxf, 10, 265, 4, "POWER CIRCUIT", "TEXT"); renderSeries(dxf, spec, spec.devices().stream().filter(d -> POWER_TYPES.contains(d.type())).toList(), 25, 225, 52);
         text(dxf, 10, 175, 4, "CONTROL CIRCUIT", "TEXT"); renderControl(dxf, spec, spec.devices().stream().filter(d -> CONTROL_TYPES.contains(d.type())).toList());
         text(dxf, 10, 72, 4, "DCS IO", "TEXT"); renderSeries(dxf, spec, spec.devices().stream().filter(d -> d.type().startsWith("DCS")).toList(), 25, 45, 65);
+        renderAnalogNets(dxf, spec);
         if (Boolean.TRUE.equals(approved)) {
             titleBlock(dxf, spec, revisionLabel, approvedBy, approvedAt);
         } else {
@@ -57,7 +58,7 @@ public class DxfDrawingService {
     private void tables(StringBuilder dxf, DrawingSpec spec) {
         Set<DxfLayerDefinition> layers = new LinkedHashSet<>();
         layers.add(new DxfLayerDefinition("0", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("DEVICE", 7, "CONTINUOUS", false, false));
-        layers.add(new DxfLayerDefinition("WIRE", 1, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TEXT", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("BORDER", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TITLE_BLOCK", 7, "CONTINUOUS", false, false));
+        layers.add(new DxfLayerDefinition("WIRE", 1, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("NET", 3, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TERMINAL", 2, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TEXT", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("BORDER", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TITLE_BLOCK", 7, "CONTINUOUS", false, false));
         for (DeviceSpec device : spec.devices()) { EnterpriseBlockAsset asset = assets.find(device.symbolId()); if (asset != null) layers.addAll(asset.layers()); }
         pair(dxf, 0, "SECTION"); pair(dxf, 2, "TABLES"); pair(dxf, 0, "TABLE"); pair(dxf, 2, "LAYER"); pair(dxf, 70, layers.size());
         for (DxfLayerDefinition layer : layers) { pair(dxf, 0, "LAYER"); pair(dxf, 2, layer.name()); pair(dxf, 70, 0); pair(dxf, 62, layer.colorIndex()); pair(dxf, 6, layer.lineType()); }
@@ -87,6 +88,31 @@ public class DxfDrawingService {
         blockEnd(dxf);
     }
 
+    private void renderAnalogNets(StringBuilder dxf, DrawingSpec spec) {
+        Map<String, NetSpec> analog = spec.nets().stream().filter(net -> "A001".equals(net.netNumber()) || "A002".equals(net.netNumber()) || "A003".equals(net.netNumber()) || "A004".equals(net.netNumber())).collect(java.util.stream.Collectors.toMap(NetSpec::netNumber, net -> net));
+        if (analog.isEmpty()) return;
+        double aoX = 25, aoRight = 55, gaLeft = 105, gaRight = 135, vfdLeft = 180;
+        double positiveY = 52, negativeY = 40;
+        rectangle(dxf, gaLeft, 36, gaRight, 56, "DEVICE");
+        text(dxf, gaLeft, 31, 2.5, "GA1", "TEXT");
+        text(dxf, gaLeft, 27, 2.2, "ANALOG ISOLATOR", "TEXT");
+        drawAnalogNet(dxf, analog.get("A001"), aoRight, positiveY, gaLeft, positiveY, "AO1.OUT+", "GA1.IN+");
+        drawAnalogNet(dxf, analog.get("A002"), aoRight, negativeY, gaLeft, negativeY, "AO1.OUT-", "GA1.IN-");
+        drawAnalogNet(dxf, analog.get("A003"), gaRight, positiveY, vfdLeft, positiveY, "GA1.OUT+", "VFD1.AI1");
+        drawAnalogNet(dxf, analog.get("A004"), gaRight, negativeY, vfdLeft, negativeY, "GA1.OUT-", "VFD1.ACOM");
+        text(dxf, vfdLeft, 56, 2.5, "VFD1 ANALOG INPUT", "TEXT");
+    }
+
+    private void drawAnalogNet(StringBuilder dxf, NetSpec net, double x1, double y1, double x2, double y2, String from, String to) {
+        if (net == null) return;
+        line(dxf, x1, y1, x2, y2, "NET");
+        circle(dxf, x1, y1, 1.2, "TERMINAL");
+        circle(dxf, x2, y2, 1.2, "TERMINAL");
+        double labelX = (x1 + x2) / 2.0 - 6.0;
+        text(dxf, labelX, y1 + 2.5, 2.2, ascii(net.netNumber()), "TEXT");
+        text(dxf, x1, y1 - 4.0, 1.8, ascii(from), "TEXT");
+        text(dxf, x2 - 8.0, y2 - 4.0, 1.8, ascii(to), "TEXT");
+    }
     private void renderControl(StringBuilder dxf, DrawingSpec spec, List<DeviceSpec> devices) { double x=25,y=135,right=-1; for(DeviceSpec device:devices){ if("CONTACTOR_AUX_NO".equals(device.type())&&"RUN_FEEDBACK_CONTACT".equals(device.function()))continue; SymbolDefinition symbol=symbols.get(device.symbolId()); if(right>0)line(dxf,right,y,x,y,"CONTROL_WIRE"); insert(dxf,spec,device,symbol,x,y); right=x+symbol.width(); x=right+18; if(x>385){x=25;y-=40;right=-1;}} }
     private void renderSeries(StringBuilder dxf,DrawingSpec spec,List<DeviceSpec> devices,double startX,double y,double gap){double x=startX,right=-1;for(DeviceSpec device:devices){SymbolDefinition symbol=symbols.get(device.symbolId());if(right>0)line(dxf,right,y,x,y,"WIRE");insert(dxf,spec,device,symbol,x,y);right=x+symbol.width();x=right+gap;}}
 
