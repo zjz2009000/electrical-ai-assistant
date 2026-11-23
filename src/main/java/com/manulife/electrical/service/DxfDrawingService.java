@@ -131,9 +131,30 @@ public class DxfDrawingService {
         line(dxf, x1, y1, x2, y2, "WIRE");
         circle(dxf, x1, y1, 0.9, "TERMINAL");
         circle(dxf, x2, y2, 0.9, "TERMINAL");
-        text(dxf, (x1 + x2) / 2.0 - 5.0, y1 + 1.5, 1.8, ascii(net.netNumber()), "TEXT");
-        text(dxf, x1, y1 - 2.5, 1.4, ascii(from), "TEXT");
-        text(dxf, x2 - 8.0, y2 - 2.5, 1.4, ascii(to), "TEXT");
+        String phase = terminalPhase(from);
+        String wireNumber = phase.isBlank() ? net.netNumber() : net.netNumber() + "-" + phase;
+        double middleX = (x1 + x2) / 2.0;
+        text(dxf, middleX - 6.0, y1 + 2.2, 1.8, ascii(wireNumber), "TEXT");
+        text(dxf, x1 + 1.8, y1 - 3.2, 1.25, ascii(compactTerminalLabel(from)), "TEXT");
+        text(dxf, x2 - 15.0, y2 - 3.2, 1.25, ascii(compactTerminalLabel(to)), "TEXT");
+    }
+
+    private String terminalPhase(String reference) {
+        if (reference == null || reference.isBlank()) return "";
+        String terminal = reference.substring(reference.lastIndexOf('.') + 1).toUpperCase();
+        if (Set.of("L1", "L2", "L3", "R", "S", "T", "U", "V", "W", "U1", "V1", "W1", "1", "2", "3").contains(terminal)) return terminal;
+        return "";
+    }
+
+    private String compactTerminalLabel(String reference) {
+        if (reference == null || reference.isBlank()) return "";
+        String[] parts = reference.split("\\.");
+        if (parts.length < 2) return reference;
+        String device = parts[0];
+        String terminal = parts[parts.length - 1];
+        if ("SOURCE".equals(device)) return terminal;
+        if ("QF1".equals(device) && parts.length >= 3) return parts[1] + "." + terminal;
+        return device + "." + terminal;
     }
     private void renderAnalogNets(StringBuilder dxf, DrawingSpec spec) {
         Map<String, NetSpec> analog = spec.nets().stream().filter(net -> "A001".equals(net.netNumber()) || "A002".equals(net.netNumber()) || "A003".equals(net.netNumber()) || "A004".equals(net.netNumber())).collect(java.util.stream.Collectors.toMap(NetSpec::netNumber, net -> net));

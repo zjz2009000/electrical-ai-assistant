@@ -19,6 +19,6 @@ class DxfPowerNetRenderingTest {
             List.of(new DeviceSpec("QF1","IEC_QF_3P","MCCB","SHORT_CIRCUIT_PROTECTION",Map.of()),new DeviceSpec("VFD1","IEC_VFD","VFD","MOTOR_SPEED_CONTROL",Map.of()),new DeviceSpec("XT1","IEC_XT_3P","TERMINAL_BLOCK","MOTOR_TERMINATION",Map.of()),new DeviceSpec("M1","IEC_MOTOR_3P","MOTOR","DRIVEN_LOAD",Map.of())),
             List.of(), List.of(new NetSpec("P001","POWER",List.of("SOURCE.L1","QF1.LINE.L1")),new NetSpec("P002","POWER",List.of("QF1.LOAD.L1","VFD1.R")),new NetSpec("P003","POWER",List.of("VFD1.U","XT1.1")),new NetSpec("P004","POWER",List.of("XT1.1","M1.U1"))), List.of());
         String dxf = new DxfDrawingService(symbols,mappings,assets).render(spec);
-        assertThat(dxf).contains("P001","P002","P003","P004","SOURCE.L1","SOURCE.L2","SOURCE.L3","VFD1.R","VFD1.S","VFD1.T","VFD1.U","VFD1.V","VFD1.W","M1.U1","M1.V1","M1.W1","THREE-PHASE TERMINAL WIRING","63 A","ICU BY SC STUDY","22 kW / 380 V");
+        assertThat(dxf).contains("P001-L1","P001-L2","P001-L3","P002-L1","P003-U","P004-1","LINE.L1","LOAD.L1","VFD1.R","VFD1.U","XT1.1","M1.U1","THREE-PHASE TERMINAL WIRING","63 A","ICU BY SC STUDY","22 kW / 380 V").doesNotContain("SOURCE.L1","SOURCE.L2","SOURCE.L3");
     }
 }
