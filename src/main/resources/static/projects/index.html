@@ -27,6 +27,7 @@
   <section id="designWorkspace" class="hidden">
     <section class="panel"><div class="heading"><div><h2 id="designTitle">设计</h2><p id="designMeta" class="muted"></p></div><div class="actions"><button id="submitReviewButton" type="button">提交审核</button><button id="approveButton" type="button" class="primary">批准</button><button id="rejectButton" type="button" class="danger">驳回</button><button id="approvedDxfButton" type="button">正式DXF</button><button id="approvalHistoryButton" type="button">审核历史</button><button id="newRevisionButton" type="button" class="primary">创建下一修订</button></div></div></section>
     <section class="panel"><div class="heading"><h2>修订历史</h2><button id="refreshRevisionsButton" type="button">刷新</button></div><div id="revisions" class="revision-list"></div></section>
+    <section id="issuePanel" class="panel hidden"><div class="heading"><h2>工程问题</h2><button id="closeIssueButton" type="button">关闭</button></div><div id="issueList" class="revision-list"></div><button id="resolveIssuesButton" type="button" class="primary">基于此修订解决问题</button></section>
     <section id="approvalPanel" class="panel hidden"><div class="heading"><h2>审核历史</h2><button id="closeApprovalButton" type="button">关闭</button></div><div id="approvalHistory" class="revision-list"></div></section>
     <section id="comparePanel" class="panel hidden"><div class="heading"><h2>修订对比</h2><button id="closeCompareButton" type="button">关闭</button></div><div id="compareResult"></div></section>
   </section>
@@ -35,7 +36,8 @@
 
   <dialog id="designDialog"><form method="dialog" id="designForm"><h2 id="designDialogTitle">新建设计</h2><label id="designTitleLabel">标题<input id="designInputTitle" maxlength="200"></label><label>需求<textarea id="designRequirement" rows="8" required></textarea></label><label>解析模式<select id="designParserMode"><option>AUTO</option><option>RULE</option><option>AI</option></select></label><label>操作人<input id="designActor" value="Zane" maxlength="100"></label><div class="actions"><button value="cancel">取消</button><button type="submit" value="default" class="primary">生成并保存</button></div></form></dialog>
 
-  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <dialog id="resolutionDialog"><form method="dialog" id="resolutionForm"><h2>解决工程问题并创建新修订</h2><label>需求<textarea id="resolutionRequirement" rows="6" required></textarea></label><div id="resolutionInputs"></div><label>解析模式<select id="resolutionParserMode"><option>RULE</option><option>AUTO</option><option>AI</option></select></label><label>操作人<input id="resolutionActor" value="Zane" required></label><div class="actions"><button id="cancelResolutionButton" type="button">取消</button><button type="submit" value="default" class="primary">创建修订</button></div></form></dialog>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 </div>
 <script src="./app.js"></script>
 </body>
