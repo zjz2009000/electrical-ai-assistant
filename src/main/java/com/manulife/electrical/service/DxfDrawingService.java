@@ -3,6 +3,8 @@ package com.manulife.electrical.service;
 import com.manulife.electrical.model.*;
 import org.springframework.stereotype.Service;
 
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +12,8 @@ import java.util.Set;
 
 @Service
 public class DxfDrawingService {
+
+    private static final DateTimeFormatter RELEASE_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'HKT'");
 
     private static final Set<String> POWER_TYPES = Set.of("MCCB", "CONTACTOR_MAIN", "OVERLOAD_MAIN", "VFD", "TERMINAL_BLOCK", "MOTOR");
     private static final Set<String> CONTROL_TYPES = Set.of("CONTROL_FUSE", "ESTOP_NC", "PUSHBUTTON_NC", "OVERLOAD_NC", "SELECTOR", "PUSHBUTTON_NO", "RELAY_AUX_NO", "CONTACTOR_AUX_NO", "CONTACTOR_COIL");
@@ -22,15 +26,17 @@ public class DxfDrawingService {
     }
 
     public String render(DrawingSpec spec) {
-        return render(spec, false, null);
+        return render(spec, false, null, null, null);
     }
 
-    public String renderApproved(DrawingSpec spec, String revisionLabel) {
+    public String renderApproved(DrawingSpec spec, String revisionLabel, String approvedBy, OffsetDateTime approvedAt) {
         if (revisionLabel == null || revisionLabel.isBlank()) throw new IllegalArgumentException("批准版修订号不能为空。");
-        return render(spec, true, revisionLabel.trim());
+        if (approvedBy == null || approvedBy.isBlank()) throw new IllegalArgumentException("批准人不能为空。");
+        if (approvedAt == null) throw new IllegalArgumentException("批准时间不能为空。");
+        return render(spec, true, revisionLabel.trim(), approvedBy.trim(), approvedAt);
     }
 
-    private String render(DrawingSpec spec, Boolean approved, String revisionLabel) {
+    private String render(DrawingSpec spec, Boolean approved, String revisionLabel, String approvedBy, OffsetDateTime approvedAt) {
         StringBuilder dxf = new StringBuilder();
         header(dxf); tables(dxf, spec); blocks(dxf, spec);
         pair(dxf, 0, "SECTION"); pair(dxf, 2, "ENTITIES"); rectangle(dxf, 0, 0, 420, 297, "BORDER");
@@ -39,8 +45,12 @@ public class DxfDrawingService {
         text(dxf, 10, 175, 4, "CONTROL CIRCUIT", "TEXT"); renderControl(dxf, spec.devices().stream().filter(d -> CONTROL_TYPES.contains(d.type())).toList());
         text(dxf, 10, 72, 4, "DCS IO", "TEXT"); renderSeries(dxf, spec.devices().stream().filter(d -> d.type().startsWith("DCS")).toList(), 25, 45, 65);
         if (Boolean.TRUE.equals(approved)) {
-            text(dxf, 10, 12, 3, "APPROVED FOR RELEASE", "TEXT");
-            text(dxf, 10, 7, 2.5, ascii("REVISION " + revisionLabel), "TEXT");
+            text(dxf, 10, 28, 3, "APPROVED FOR RELEASE", "TEXT");
+            text(dxf, 10, 23, 2.5, ascii("REVISION " + revisionLabel), "TEXT");
+            text(dxf, 10, 18, 2.5, ascii("APPROVED BY " + approvedBy), "TEXT");
+            text(dxf, 10, 13, 2.5, ascii("APPROVED AT " + RELEASE_TIME_FORMAT.format(approvedAt)), "TEXT");
+            text(dxf, 10, 8, 2.5, releaseSummary(spec), "TEXT");
+            text(dxf, 10, 3, 2.5, controlSummary(spec), "TEXT");
         } else {
             text(dxf, 10, 12, 3, "ENGINEERING PREVIEW - NOT FOR CONSTRUCTION", "TEXT");
         }
@@ -94,6 +104,48 @@ public class DxfDrawingService {
 
     private String attributeValue(DeviceSpec device,String tag){if(tag==null)return"";String upper=tag.toUpperCase();if("TAG".equals(upper))return displayTag(device);if("RATING".equals(upper))return device.attributes().getOrDefault("RATING",device.attributes().getOrDefault("POWER","TBD"));if("ICU".equals(upper))return device.attributes().getOrDefault("ICU","TBD");return device.attributes().getOrDefault(tag,"TBD");}
     private void attrib(StringBuilder dxf,DxfAttributeDefinition a,double x,double y,String value){pair(dxf,0,"ATTRIB");pair(dxf,8,"DEVICE");pair(dxf,10,x+a.x());pair(dxf,20,y+a.y());pair(dxf,40,a.height()==null||a.height()<=0?2.5:a.height());pair(dxf,1,ascii(value));pair(dxf,2,a.tag());pair(dxf,70,0);}
+    private String releaseSummary(DrawingSpec spec) {
+        String voltage = spec.voltageV() == null ? "VOLTAGE TBD" : spec.voltageV() + " V";
+        String power = spec.ratedPowerKw() == null ? "POWER TBD" : formatNumber(spec.ratedPowerKw()) + " kW";
+        String method = spec.startingMethod() == null ? "STARTER TBD" : spec.startingMethod().name();
+        return ascii(spec.loadTag() + " | " + voltage + " | " + power + " | " + method);
+    }
+
+    private String controlSummary(DrawingSpec spec) {
+        String control;
+        if (Boolean.TRUE.equals(spec.localControl()) && Boolean.TRUE.equals(spec.remoteControl())) control = "LOCAL/REMOTE";
+        else if (Boolean.TRUE.equals(spec.localControl())) control = "LOCAL";
+        else if (Boolean.TRUE.equals(spec.remoteControl())) control = "REMOTE";
+        else control = "UNCONFIRMED";
+        String bypass = Boolean.TRUE.equals(spec.bypassRequired()) ? "REQUIRED" : "NONE";
+        return ascii("CONTROL " + control + " | BYPASS " + bypass + " | FREQ REF " + frequencyReference(spec));
+    }
+
+    private String frequencyReference(DrawingSpec spec) {
+        if (spec.devices() == null) return "N/A";
+        return spec.devices().stream()
+            .filter(device -> "VFD".equals(device.type()) || "DCS_AO".equals(device.type()))
+            .map(device -> {
+                String reference = device.attributes().get("FREQUENCY_REFERENCE");
+                if ("ANALOG_4_20_MA".equals(reference)) return "4-20 mA";
+                if ("ANALOG_0_10_V".equals(reference)) return "0-10 V";
+                if ("FIELDBUS".equals(reference)) return "FIELDBUS";
+                if ("LOCAL_KEYPAD".equals(reference)) return "LOCAL KEYPAD";
+                String range = device.attributes().get("RANGE");
+                if ("4-20mA".equalsIgnoreCase(range)) return "4-20 mA";
+                if ("0-10V".equalsIgnoreCase(range)) return "0-10 V";
+                return null;
+            })
+            .filter(value -> value != null && !value.isBlank())
+            .findFirst()
+            .orElse(spec.startingMethod() == StartingMethod.VFD ? "UNCONFIRMED" : "N/A");
+    }
+
+    private String formatNumber(Double value) {
+        if (value == null) return "TBD";
+        if (value.doubleValue() == Math.rint(value.doubleValue())) return Long.toString(value.longValue());
+        return value.toString();
+    }
     private String displayTag(DeviceSpec d){return d.attributes().getOrDefault("DEVICE_TAG",d.tag());}
     private void blockStart(StringBuilder dxf,String name,double x,double y){pair(dxf,0,"BLOCK");pair(dxf,8,"0");pair(dxf,2,name);pair(dxf,70,0);pair(dxf,10,x);pair(dxf,20,y);pair(dxf,30,0);pair(dxf,3,name);pair(dxf,1,"");}
     private void blockEnd(StringBuilder dxf){pair(dxf,0,"ENDBLK");pair(dxf,8,"0");}

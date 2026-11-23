@@ -28,6 +28,6 @@ public class DesignReleaseService {
         DesignReleaseEntity release=releases.findAllByDesignIdAndStatus(designId,ReleaseStatus.APPROVED).stream().findFirst().orElseThrow(()->new DesignWorkflowException("当前设计没有可正式签发的批准修订。"));
         DesignRevisionEntity revision=revisions.findByDesignIdAndRevisionNumber(designId,release.getRevisionNumber()).orElseThrow(()->new DesignNotFoundException("批准修订不存在。"));
         snapshots.requireValid(revision.getRequirementSpecJson(),revision.getDrawingSpecJson(),revision.getValidationIssuesJson(),release.getSnapshotSha256());
-        return new ApprovedSnapshotResponse(design.getLoadTag()+"-P"+release.getRevisionNumber()+"-APPROVED.dxf",release.getRevisionNumber(),"P"+release.getRevisionNumber(),release.getSnapshotSha256(),snapshots.tree(revision.getDrawingSpecJson()));
+        return new ApprovedSnapshotResponse(design.getLoadTag()+"-P"+release.getRevisionNumber()+"-APPROVED.dxf",release.getRevisionNumber(),"P"+release.getRevisionNumber(),release.getSnapshotSha256(),release.getApprovedBy(),release.getApprovedAt(),snapshots.tree(revision.getDrawingSpecJson()));
     }
 }

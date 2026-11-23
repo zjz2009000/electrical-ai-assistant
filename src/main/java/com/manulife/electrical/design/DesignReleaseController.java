@@ -45,7 +45,7 @@ public class DesignReleaseController {
     public ResponseEntity<byte[]> approvedDxf(@PathVariable UUID designId) {
         ApprovedSnapshotResponse approved = service.approvedSnapshot(designId);
         DrawingSpec drawingSpec = objectMapper.convertValue(approved.drawingSpec(), DrawingSpec.class);
-        byte[] content = dxf.renderApproved(drawingSpec, approved.revision()).getBytes(StandardCharsets.US_ASCII);
+        byte[] content = dxf.renderApproved(drawingSpec, approved.revision(), approved.approvedBy(), approved.approvedAt()).getBytes(StandardCharsets.US_ASCII);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType("application/dxf"));
