@@ -22,6 +22,15 @@ public class DxfDrawingService {
     }
 
     public String render(DrawingSpec spec) {
+        return render(spec, false, null);
+    }
+
+    public String renderApproved(DrawingSpec spec, String revisionLabel) {
+        if (revisionLabel == null || revisionLabel.isBlank()) throw new IllegalArgumentException("批准版修订号不能为空。");
+        return render(spec, true, revisionLabel.trim());
+    }
+
+    private String render(DrawingSpec spec, Boolean approved, String revisionLabel) {
         StringBuilder dxf = new StringBuilder();
         header(dxf); tables(dxf, spec); blocks(dxf, spec);
         pair(dxf, 0, "SECTION"); pair(dxf, 2, "ENTITIES"); rectangle(dxf, 0, 0, 420, 297, "BORDER");
@@ -29,7 +38,13 @@ public class DxfDrawingService {
         text(dxf, 10, 265, 4, "POWER CIRCUIT", "TEXT"); renderSeries(dxf, spec.devices().stream().filter(d -> POWER_TYPES.contains(d.type())).toList(), 25, 225, 52);
         text(dxf, 10, 175, 4, "CONTROL CIRCUIT", "TEXT"); renderControl(dxf, spec.devices().stream().filter(d -> CONTROL_TYPES.contains(d.type())).toList());
         text(dxf, 10, 72, 4, "DCS IO", "TEXT"); renderSeries(dxf, spec.devices().stream().filter(d -> d.type().startsWith("DCS")).toList(), 25, 45, 65);
-        text(dxf, 10, 12, 3, "ENGINEERING PREVIEW - NOT FOR CONSTRUCTION", "TEXT"); pair(dxf, 0, "ENDSEC"); pair(dxf, 0, "EOF"); return dxf.toString();
+        if (Boolean.TRUE.equals(approved)) {
+            text(dxf, 10, 12, 3, "APPROVED FOR RELEASE", "TEXT");
+            text(dxf, 10, 7, 2.5, ascii("REVISION " + revisionLabel), "TEXT");
+        } else {
+            text(dxf, 10, 12, 3, "ENGINEERING PREVIEW - NOT FOR CONSTRUCTION", "TEXT");
+        }
+        pair(dxf, 0, "ENDSEC"); pair(dxf, 0, "EOF"); return dxf.toString();
     }
 
     private void header(StringBuilder dxf) { pair(dxf, 0, "SECTION"); pair(dxf, 2, "HEADER"); pair(dxf, 9, "$ACADVER"); pair(dxf, 1, "AC1027"); pair(dxf, 0, "ENDSEC"); }
