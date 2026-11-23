@@ -41,8 +41,9 @@ public class DxfDrawingService {
         header(dxf); tables(dxf, spec); blocks(dxf, spec);
         pair(dxf, 0, "SECTION"); pair(dxf, 2, "ENTITIES"); rectangle(dxf, 0, 0, 420, 297, "BORDER");
         text(dxf, 10, 283, 5, ascii(spec.drawingNumber() + " " + spec.loadTag()), "TEXT");
-        text(dxf, 10, 265, 4, "POWER CIRCUIT", "TEXT"); renderSeries(dxf, spec, spec.devices().stream().filter(d -> POWER_TYPES.contains(d.type())).toList(), 25, 225, 52);
-        renderThreePhasePowerNets(dxf, spec);
+        text(dxf, 10, 265, 4, "POWER CIRCUIT", "TEXT");
+        if (hasThreePhasePowerNets(spec)) renderThreePhasePowerNets(dxf, spec);
+        else renderSeries(dxf, spec, spec.devices().stream().filter(d -> POWER_TYPES.contains(d.type())).toList(), 25, 225, 52);
         text(dxf, 10, 175, 4, "CONTROL CIRCUIT", "TEXT"); renderControl(dxf, spec, spec.devices().stream().filter(d -> CONTROL_TYPES.contains(d.type())).toList());
         text(dxf, 10, 72, 4, "DCS IO", "TEXT"); renderSeries(dxf, spec, spec.devices().stream().filter(d -> d.type().startsWith("DCS")).toList(), 25, 45, 65);
         renderAnalogNets(dxf, spec);
@@ -89,6 +90,10 @@ public class DxfDrawingService {
         blockEnd(dxf);
     }
 
+    private Boolean hasThreePhasePowerNets(DrawingSpec spec) {
+        Set<String> numbers = spec.nets().stream().map(NetSpec::netNumber).collect(java.util.stream.Collectors.toSet());
+        return numbers.containsAll(Set.of("P001", "P002", "P003", "P004"));
+    }
     private void renderThreePhasePowerNets(StringBuilder dxf, DrawingSpec spec) {
         Map<String, NetSpec> power = spec.nets().stream().filter(net -> "P001".equals(net.netNumber()) || "P002".equals(net.netNumber()) || "P003".equals(net.netNumber()) || "P004".equals(net.netNumber())).collect(java.util.stream.Collectors.toMap(NetSpec::netNumber, net -> net));
         if (power.isEmpty()) return;
@@ -102,9 +107,15 @@ public class DxfDrawingService {
         rectangle(dxf, vfdLeft, 236, vfdRight, 257, "DEVICE");
         rectangle(dxf, xtLeft, 236, xtRight, 257, "DEVICE");
         text(dxf, qfLeft, 260, 2.4, "QF1", "TEXT");
+        text(dxf, qfLeft, 232, 2.2, breakerRating(spec), "TEXT");
+        text(dxf, qfLeft, 228, 2.0, "ICU BY SC STUDY", "TEXT");
         text(dxf, vfdLeft, 260, 2.4, "VFD1", "TEXT");
+        text(dxf, vfdLeft, 232, 2.2, electricalRating(spec), "TEXT");
+        text(dxf, vfdLeft, 228, 2.0, ascii("FREQ REF " + frequencyReference(spec)), "TEXT");
         text(dxf, xtLeft, 260, 2.4, "XT1", "TEXT");
-        text(dxf, motorX, 260, 2.4, "M1", "TEXT");
+        circle(dxf, motorX + 12, 246, 13, "DEVICE");
+        text(dxf, motorX + 7, 260, 2.4, "M1", "TEXT");
+        text(dxf, motorX, 228, 2.2, electricalRating(spec), "TEXT");
         for (int index = 0; index < phaseY.length; index++) {
             double y = phaseY[index];
             drawPowerNet(dxf, power.get("P001"), sourceX, y, qfLeft, y, "SOURCE." + sourcePhase[index], "QF1.LINE." + sourcePhase[index]);
@@ -112,7 +123,7 @@ public class DxfDrawingService {
             drawPowerNet(dxf, power.get("P003"), vfdRight, y, xtLeft, y, "VFD1." + vfdOutput[index], "XT1." + (index + 1));
             drawPowerNet(dxf, power.get("P004"), xtRight, y, motorX, y, "XT1." + (index + 1), "M1." + motorTerminal[index]);
         }
-        text(dxf, 25, 232, 2.2, "THREE-PHASE TERMINAL WIRING", "TEXT");
+        text(dxf, 25, 222, 2.2, "THREE-PHASE TERMINAL WIRING", "TEXT");
     }
 
     private void drawPowerNet(StringBuilder dxf, NetSpec net, double x1, double y1, double x2, double y2, String from, String to) {
