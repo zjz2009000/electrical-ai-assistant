@@ -45,12 +45,12 @@ public class DxfDrawingService {
         text(dxf, 10, 175, 4, "CONTROL CIRCUIT", "TEXT"); renderControl(dxf, spec, spec.devices().stream().filter(d -> CONTROL_TYPES.contains(d.type())).toList());
         text(dxf, 10, 72, 4, "DCS IO", "TEXT"); renderSeries(dxf, spec, spec.devices().stream().filter(d -> d.type().startsWith("DCS")).toList(), 25, 45, 65);
         if (Boolean.TRUE.equals(approved)) {
-            text(dxf, 10, 28, 3, "APPROVED FOR RELEASE", "TEXT");
-            text(dxf, 10, 23, 2.5, ascii("REVISION " + revisionLabel), "TEXT");
-            text(dxf, 10, 18, 2.5, ascii("APPROVED BY " + approvedBy), "TEXT");
-            text(dxf, 10, 13, 2.5, ascii("APPROVED AT " + RELEASE_TIME_FORMAT.format(approvedAt)), "TEXT");
-            text(dxf, 10, 8, 2.5, releaseSummary(spec), "TEXT");
-            text(dxf, 10, 3, 2.5, controlSummary(spec), "TEXT");
+            text(dxf, 245, 28, 3, "APPROVED FOR RELEASE", "TEXT");
+            text(dxf, 245, 23, 2.5, ascii("REVISION " + revisionLabel), "TEXT");
+            text(dxf, 245, 18, 2.5, ascii("APPROVED BY " + approvedBy), "TEXT");
+            text(dxf, 245, 13, 2.5, ascii("APPROVED AT " + RELEASE_TIME_FORMAT.format(approvedAt)), "TEXT");
+            text(dxf, 245, 8, 2.5, releaseSummary(spec), "TEXT");
+            text(dxf, 245, 3, 2.5, controlSummary(spec), "TEXT");
         } else {
             text(dxf, 10, 12, 3, "ENGINEERING PREVIEW - NOT FOR CONSTRUCTION", "TEXT");
         }
@@ -116,11 +116,23 @@ public class DxfDrawingService {
             if (!tagAlreadyRendered) text(dxf, annotationX, annotationY, 2.5, ascii(displayTag(device)), "TEXT");
             text(dxf, annotationX, annotationY - 5, 2.5, ascii(electricalRating(spec)), "TEXT");
         } else if ("DCS_AO".equals(device.type())) {
-            if (!tagAlreadyRendered) text(dxf, annotationX, annotationY, 2.5, ascii(displayTag(device)), "TEXT");
-            text(dxf, annotationX, annotationY - 5, 2.5, ascii(frequencyReference(spec)), "TEXT");
+            double dcsTextX = x + symbol.width() + 12.0;
+            double dcsTextY = y + 8.0;
+            if (!tagAlreadyRendered) text(dxf, dcsTextX, dcsTextY, 2.5, ascii(displayTag(device)), "TEXT");
+            text(dxf, dcsTextX, dcsTextY - 5, 2.5, "SPEED REFERENCE", "TEXT");
+            text(dxf, dcsTextX, dcsTextY - 10, 2.5, ascii(frequencyReference(spec)), "TEXT");
+            text(dxf, dcsTextX, dcsTextY - 15, 2.5, "TO VFD AI1 / ACM", "TEXT");
+        } else if ("CONTROL_FUSE".equals(device.type())) {
+            text(dxf, annotationX, annotationY - 5, 2.5, ascii("CONTROL SUPPLY " + controlVoltage(spec)), "TEXT");
+        } else if ("PUSHBUTTON_NO".equals(device.type()) && "LOCAL_RUN".equals(device.function())) {
+            text(dxf, annotationX, annotationY - 5, 2.5, "LOCAL RUN", "TEXT");
+            text(dxf, annotationX, annotationY - 10, 2.5, "TO VFD DI1 RUN", "TEXT");
         }
     }
 
+    private String controlVoltage(DrawingSpec spec) {
+        return spec.controlVoltageV() == null ? "N/A" : spec.controlVoltageV() + " V";
+    }
     private Boolean hasDeviceTag(Set<String> attributeTags) {
         return attributeTags.contains("TAG") || attributeTags.contains("DEVICE_TAG") || attributeTags.contains("EQUIPMENT_TAG") || attributeTags.contains("DEVICE") || attributeTags.contains("TAG_NO");
     }
