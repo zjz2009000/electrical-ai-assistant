@@ -91,16 +91,20 @@ public class DxfDrawingService {
     private void renderAnalogNets(StringBuilder dxf, DrawingSpec spec) {
         Map<String, NetSpec> analog = spec.nets().stream().filter(net -> "A001".equals(net.netNumber()) || "A002".equals(net.netNumber()) || "A003".equals(net.netNumber()) || "A004".equals(net.netNumber())).collect(java.util.stream.Collectors.toMap(NetSpec::netNumber, net -> net));
         if (analog.isEmpty()) return;
-        double aoX = 25, aoRight = 55, gaLeft = 105, gaRight = 135, vfdLeft = 180;
+        double aoRight = 55, gaLeft = 105, gaRight = 135, vfdLeft = 180, vfdRight = 215;
         double positiveY = 52, negativeY = 40;
         rectangle(dxf, gaLeft, 36, gaRight, 56, "DEVICE");
         text(dxf, gaLeft, 31, 2.5, "GA1", "TEXT");
         text(dxf, gaLeft, 27, 2.2, "ANALOG ISOLATOR", "TEXT");
+        rectangle(dxf, vfdLeft, 36, vfdRight, 56, "DEVICE");
+        text(dxf, vfdLeft, 60, 2.5, "VFD1", "TEXT");
+        text(dxf, vfdLeft, 31, 2.2, "VFD ANALOG TERMINALS", "TEXT");
+        text(dxf, vfdLeft + 3, positiveY + 2, 2.0, "AI1", "TEXT");
+        text(dxf, vfdLeft + 3, negativeY + 2, 2.0, "ACOM", "TEXT");
         drawAnalogNet(dxf, analog.get("A001"), aoRight, positiveY, gaLeft, positiveY, "AO1.OUT+", "GA1.IN+");
         drawAnalogNet(dxf, analog.get("A002"), aoRight, negativeY, gaLeft, negativeY, "AO1.OUT-", "GA1.IN-");
         drawAnalogNet(dxf, analog.get("A003"), gaRight, positiveY, vfdLeft, positiveY, "GA1.OUT+", "VFD1.AI1");
         drawAnalogNet(dxf, analog.get("A004"), gaRight, negativeY, vfdLeft, negativeY, "GA1.OUT-", "VFD1.ACOM");
-        text(dxf, vfdLeft, 56, 2.5, "VFD1 ANALOG INPUT", "TEXT");
     }
 
     private void drawAnalogNet(StringBuilder dxf, NetSpec net, double x1, double y1, double x2, double y2, String from, String to) {
@@ -137,12 +141,10 @@ public class DxfDrawingService {
             if (!tagAlreadyRendered) text(dxf, annotationX, annotationY, 2.5, ascii(displayTag(device)), "TEXT");
             text(dxf, annotationX, annotationY - 5, 2.5, ascii(electricalRating(spec)), "TEXT");
         } else if ("DCS_AO".equals(device.type())) {
-            double dcsTextX = x + symbol.width() + 12.0;
-            double dcsTextY = y + 8.0;
+            double dcsTextX = x;
+            double dcsTextY = y - Math.max(16.0, symbol.height() / 2.0 + 8.0);
             if (!tagAlreadyRendered) text(dxf, dcsTextX, dcsTextY, 2.5, ascii(displayTag(device)), "TEXT");
-            text(dxf, dcsTextX, dcsTextY - 5, 2.5, "SPEED REFERENCE", "TEXT");
-            text(dxf, dcsTextX, dcsTextY - 10, 2.5, ascii(frequencyReference(spec)), "TEXT");
-            text(dxf, dcsTextX, dcsTextY - 15, 2.5, "TO VFD AI1 / ACM", "TEXT");
+            text(dxf, dcsTextX, dcsTextY - 5, 2.3, ascii("SPEED REFERENCE " + frequencyReference(spec)), "TEXT");
         } else if ("CONTROL_FUSE".equals(device.type())) {
             text(dxf, annotationX, annotationY - 5, 2.5, ascii("CONTROL SUPPLY " + controlVoltage(spec)), "TEXT");
         } else if ("PUSHBUTTON_NO".equals(device.type()) && "LOCAL_RUN".equals(device.function())) {
