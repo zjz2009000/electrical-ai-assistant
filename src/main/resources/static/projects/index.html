@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工程项目与设计修订</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="shell">
+  <header class="hero">
+    <div><p class="eyebrow">Electrical AI Assistant · v0.6.0</p><h1>工程项目与设计修订</h1><p>在本地 H2 文件库管理项目、设计和不可变修订，并从历史 DrawingSpec 重新生成 SVG 或 DXF。</p></div>
+    <nav><a href="/design-assistant/">设计助手</a><a href="/cad-manager/">企业块管理</a></nav>
+  </header>
+
+  <section class="panel">
+    <div class="heading"><h2>项目</h2><button id="newProjectButton" type="button" class="primary">新建项目</button></div>
+    <div class="filters"><label>状态<select id="projectStatus"><option value="ACTIVE">ACTIVE</option><option value="ARCHIVED">ARCHIVED</option><option value="">全部</option></select></label><button id="refreshProjectsButton" type="button">刷新</button></div>
+    <div id="projects" class="cards"></div>
+  </section>
+
+  <section id="projectWorkspace" class="hidden">
+    <section class="panel"><div class="heading"><div><h2 id="projectTitle">项目</h2><p id="projectMeta" class="muted"></p></div><div class="actions"><button id="editProjectButton" type="button">编辑</button><button id="archiveProjectButton" type="button" class="danger">归档</button><button id="newDesignButton" type="button" class="primary">新建设计</button></div></div></section>
+    <section class="panel"><div class="heading"><h2>设计列表</h2><button id="refreshDesignsButton" type="button">刷新</button></div><div id="designs" class="cards"></div></section>
+  </section>
+
+  <section id="designWorkspace" class="hidden">
+    <section class="panel"><div class="heading"><div><h2 id="designTitle">设计</h2><p id="designMeta" class="muted"></p></div><button id="newRevisionButton" type="button" class="primary">创建下一修订</button></div></section>
+    <section class="panel"><div class="heading"><h2>修订历史</h2><button id="refreshRevisionsButton" type="button">刷新</button></div><div id="revisions" class="revision-list"></div></section>
+    <section id="comparePanel" class="panel hidden"><div class="heading"><h2>修订对比</h2><button id="closeCompareButton" type="button">关闭</button></div><div id="compareResult"></div></section>
+  </section>
+
+  <dialog id="projectDialog"><form method="dialog" id="projectForm"><h2 id="projectDialogTitle">新建项目</h2><input type="hidden" id="projectId"><input type="hidden" id="projectVersion"><label>项目代码<input id="projectCode" maxlength="64" required></label><label>项目名称<input id="projectName" maxlength="200" required></label><label>位置<input id="projectLocation" maxlength="200"></label><label>标准电压 V<input id="projectVoltage" type="number" min="1" max="1000"></label><label>操作人<input id="projectActor" value="Zane" maxlength="100"></label><div class="actions"><button value="cancel">取消</button><button id="saveProjectButton" type="submit" value="default" class="primary">保存</button></div></form></dialog>
+
+  <dialog id="designDialog"><form method="dialog" id="designForm"><h2 id="designDialogTitle">新建设计</h2><label id="designTitleLabel">标题<input id="designInputTitle" maxlength="200"></label><label>需求<textarea id="designRequirement" rows="8" required></textarea></label><label>解析模式<select id="designParserMode"><option>AUTO</option><option>RULE</option><option>AI</option></select></label><label>操作人<input id="designActor" value="Zane" maxlength="100"></label><div class="actions"><button value="cancel">取消</button><button type="submit" value="default" class="primary">生成并保存</button></div></form></dialog>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</div>
+<script src="./app.js"></script>
+</body>
+</html>
