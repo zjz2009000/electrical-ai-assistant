@@ -45,12 +45,7 @@ public class DxfDrawingService {
         text(dxf, 10, 175, 4, "CONTROL CIRCUIT", "TEXT"); renderControl(dxf, spec, spec.devices().stream().filter(d -> CONTROL_TYPES.contains(d.type())).toList());
         text(dxf, 10, 72, 4, "DCS IO", "TEXT"); renderSeries(dxf, spec, spec.devices().stream().filter(d -> d.type().startsWith("DCS")).toList(), 25, 45, 65);
         if (Boolean.TRUE.equals(approved)) {
-            text(dxf, 245, 28, 3, "APPROVED FOR RELEASE", "TEXT");
-            text(dxf, 245, 23, 2.5, ascii("REVISION " + revisionLabel), "TEXT");
-            text(dxf, 245, 18, 2.5, ascii("APPROVED BY " + approvedBy), "TEXT");
-            text(dxf, 245, 13, 2.5, ascii("APPROVED AT " + RELEASE_TIME_FORMAT.format(approvedAt)), "TEXT");
-            text(dxf, 245, 8, 2.5, releaseSummary(spec), "TEXT");
-            text(dxf, 245, 3, 2.5, controlSummary(spec), "TEXT");
+            titleBlock(dxf, spec, revisionLabel, approvedBy, approvedAt);
         } else {
             text(dxf, 10, 12, 3, "ENGINEERING PREVIEW - NOT FOR CONSTRUCTION", "TEXT");
         }
@@ -62,7 +57,7 @@ public class DxfDrawingService {
     private void tables(StringBuilder dxf, DrawingSpec spec) {
         Set<DxfLayerDefinition> layers = new LinkedHashSet<>();
         layers.add(new DxfLayerDefinition("0", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("DEVICE", 7, "CONTINUOUS", false, false));
-        layers.add(new DxfLayerDefinition("WIRE", 1, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TEXT", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("BORDER", 7, "CONTINUOUS", false, false));
+        layers.add(new DxfLayerDefinition("WIRE", 1, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TEXT", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("BORDER", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TITLE_BLOCK", 7, "CONTINUOUS", false, false));
         for (DeviceSpec device : spec.devices()) { EnterpriseBlockAsset asset = assets.find(device.symbolId()); if (asset != null) layers.addAll(asset.layers()); }
         pair(dxf, 0, "SECTION"); pair(dxf, 2, "TABLES"); pair(dxf, 0, "TABLE"); pair(dxf, 2, "LAYER"); pair(dxf, 70, layers.size());
         for (DxfLayerDefinition layer : layers) { pair(dxf, 0, "LAYER"); pair(dxf, 2, layer.name()); pair(dxf, 70, 0); pair(dxf, 62, layer.colorIndex()); pair(dxf, 6, layer.lineType()); }
@@ -167,6 +162,21 @@ public class DxfDrawingService {
         return power + " / " + voltage;
     }
     private void attrib(StringBuilder dxf,DxfAttributeDefinition a,double x,double y,String value){pair(dxf,0,"ATTRIB");pair(dxf,8,"DEVICE");pair(dxf,10,x+a.x());pair(dxf,20,y+a.y());pair(dxf,40,a.height()==null||a.height()<=0?2.5:a.height());pair(dxf,1,ascii(value));pair(dxf,2,a.tag());pair(dxf,70,0);}
+    private void titleBlock(StringBuilder dxf, DrawingSpec spec, String revisionLabel, String approvedBy, OffsetDateTime approvedAt) {
+        double left = 238, right = 415, bottom = 2, top = 34;
+        rectangle(dxf, left, bottom, right, top, "TITLE_BLOCK");
+        line(dxf, left, 29, right, 29, "TITLE_BLOCK");
+        line(dxf, left, 24, right, 24, "TITLE_BLOCK");
+        line(dxf, left, 19, right, 19, "TITLE_BLOCK");
+        line(dxf, left, 14, right, 14, "TITLE_BLOCK");
+        line(dxf, left, 9, right, 9, "TITLE_BLOCK");
+        text(dxf, 242, 30.5, 2.8, "APPROVED FOR RELEASE", "TEXT");
+        text(dxf, 242, 25.5, 2.4, ascii("REVISION " + revisionLabel), "TEXT");
+        text(dxf, 242, 20.5, 2.4, ascii("APPROVED BY " + approvedBy), "TEXT");
+        text(dxf, 242, 15.5, 2.2, ascii("APPROVED AT " + RELEASE_TIME_FORMAT.format(approvedAt)), "TEXT");
+        text(dxf, 242, 10.5, 2.2, releaseSummary(spec), "TEXT");
+        text(dxf, 242, 4.5, 2.0, controlSummary(spec), "TEXT");
+    }
     private String releaseSummary(DrawingSpec spec) {
         String voltage = spec.voltageV() == null ? "VOLTAGE TBD" : spec.voltageV() + " V";
         String power = spec.ratedPowerKw() == null ? "POWER TBD" : formatNumber(spec.ratedPowerKw()) + " kW";
