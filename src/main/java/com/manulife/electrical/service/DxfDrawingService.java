@@ -42,7 +42,7 @@ public class DxfDrawingService {
         pair(dxf, 0, "SECTION"); pair(dxf, 2, "ENTITIES"); rectangle(dxf, 0, 0, 420, 297, "BORDER");
         text(dxf, 10, 283, 5, ascii(spec.drawingNumber() + " " + spec.loadTag()), "TEXT");
         text(dxf, 10, 265, 4, "POWER CIRCUIT", "TEXT");
-        if (hasThreePhasePowerNets(spec)) renderThreePhasePowerNets(dxf, spec);
+        if (hasThreePhasePowerNets(spec)) { renderThreePhasePowerNets(dxf, spec); renderProtectiveEarthNet(dxf, spec); }
         else renderSeries(dxf, spec, spec.devices().stream().filter(d -> POWER_TYPES.contains(d.type())).toList(), 25, 225, 52);
         text(dxf, 10, 175, 4, "CONTROL CIRCUIT", "TEXT"); renderControl(dxf, spec, spec.devices().stream().filter(d -> CONTROL_TYPES.contains(d.type())).toList());
         text(dxf, 10, 72, 4, "DCS IO", "TEXT"); renderSeries(dxf, spec, spec.devices().stream().filter(d -> d.type().startsWith("DCS")).toList(), 25, 45, 65);
@@ -60,7 +60,7 @@ public class DxfDrawingService {
     private void tables(StringBuilder dxf, DrawingSpec spec) {
         Set<DxfLayerDefinition> layers = new LinkedHashSet<>();
         layers.add(new DxfLayerDefinition("0", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("DEVICE", 7, "CONTINUOUS", false, false));
-        layers.add(new DxfLayerDefinition("WIRE", 1, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("NET", 3, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TERMINAL", 2, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TEXT", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("BORDER", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TITLE_BLOCK", 7, "CONTINUOUS", false, false));
+        layers.add(new DxfLayerDefinition("WIRE", 1, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("PE", 3, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("NET", 3, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TERMINAL", 2, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TEXT", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("BORDER", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TITLE_BLOCK", 7, "CONTINUOUS", false, false));
         for (DeviceSpec device : spec.devices()) { EnterpriseBlockAsset asset = assets.find(device.symbolId()); if (asset != null) layers.addAll(asset.layers()); }
         pair(dxf, 0, "SECTION"); pair(dxf, 2, "TABLES"); pair(dxf, 0, "TABLE"); pair(dxf, 2, "LAYER"); pair(dxf, 70, layers.size());
         for (DxfLayerDefinition layer : layers) { pair(dxf, 0, "LAYER"); pair(dxf, 2, layer.name()); pair(dxf, 70, 0); pair(dxf, 62, layer.colorIndex()); pair(dxf, 6, layer.lineType()); }
@@ -90,6 +90,32 @@ public class DxfDrawingService {
         blockEnd(dxf);
     }
 
+    private void renderProtectiveEarthNet(StringBuilder dxf, DrawingSpec spec) {
+        NetSpec earth = spec.nets().stream().filter(net -> "PE".equals(net.netNumber())).findFirst().orElse(null);
+        if (earth == null || earth.terminals() == null || earth.terminals().isEmpty()) return;
+        double busY = 212.0;
+        double sourceX = 45.0, vfdX = 175.0, xtX = 257.0, motorX = 342.0;
+        line(dxf, sourceX, busY, motorX, busY, "PE");
+        text(dxf, sourceX, busY + 3.0, 2.0, "PE-01 PROTECTIVE EARTH", "TEXT");
+        drawEarthDrop(dxf, sourceX, busY, 222.0, "SOURCE.PE");
+        drawEarthDrop(dxf, vfdX, busY, 228.0, "VFD1.PE");
+        drawEarthDrop(dxf, xtX, busY, 228.0, "XT1.PE");
+        drawEarthDrop(dxf, motorX, busY, 228.0, "M1.PE");
+        drawEarthSymbol(dxf, sourceX, busY - 1.0);
+    }
+
+    private void drawEarthDrop(StringBuilder dxf, double x, double busY, double deviceY, String terminal) {
+        line(dxf, x, busY, x, deviceY, "PE");
+        circle(dxf, x, deviceY, 0.9, "TERMINAL");
+        text(dxf, x + 2.0, busY + 1.0, 1.5, terminal, "TEXT");
+    }
+
+    private void drawEarthSymbol(StringBuilder dxf, double x, double y) {
+        line(dxf, x, y, x, y - 4.0, "PE");
+        line(dxf, x - 4.0, y - 4.0, x + 4.0, y - 4.0, "PE");
+        line(dxf, x - 3.0, y - 5.5, x + 3.0, y - 5.5, "PE");
+        line(dxf, x - 2.0, y - 7.0, x + 2.0, y - 7.0, "PE");
+    }
     private Boolean hasThreePhasePowerNets(DrawingSpec spec) {
         Set<String> numbers = spec.nets().stream().map(NetSpec::netNumber).collect(java.util.stream.Collectors.toSet());
         return numbers.containsAll(Set.of("P001", "P002", "P003", "P004"));
