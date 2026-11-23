@@ -4,6 +4,7 @@ public enum DesignStatus {
     DRAFT,
     BLOCKED,
     READY_FOR_REVIEW,
+    IN_REVIEW,
     APPROVED,
     SUPERSEDED
 }

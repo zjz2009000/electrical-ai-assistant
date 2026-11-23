@@ -30,6 +30,10 @@ public class DesignEntity {
     public void applyRevision(Integer revision, String loadTag, Boolean blocked, String actor) {
         this.currentRevision = revision; this.loadTag = loadTag; this.status = Boolean.TRUE.equals(blocked) ? DesignStatus.BLOCKED : DesignStatus.READY_FOR_REVIEW; this.updatedBy = actor;
     }
+    public void transitionTo(DesignStatus target, String actor) {
+        this.status = target;
+        this.updatedBy = actor;
+    }
     public UUID getId() { return id; } public UUID getProjectId() { return projectId; } public String getTitle() { return title; }
     public String getLoadTag() { return loadTag; } public DesignStatus getStatus() { return status; } public Integer getCurrentRevision() { return currentRevision; }
     public Long getVersion() { return version; } public OffsetDateTime getCreatedAt() { return createdAt; } public OffsetDateTime getUpdatedAt() { return updatedAt; }

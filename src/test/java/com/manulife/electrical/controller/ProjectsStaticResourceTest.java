@@ -17,7 +17,7 @@ class ProjectsStaticResourceTest {
  @Test void projectsPageAndResourcesShouldBeServed() throws Exception {
   mvc.perform(get("/projects")).andExpect(status().is3xxRedirection()).andExpect(header().string("Location","/projects/"));
   mvc.perform(get("/projects/")).andExpect(status().isOk()).andExpect(forwardedUrl("/projects/index.html"));
-  mvc.perform(get("/projects/index.html")).andExpect(status().isOk()).andExpect(content().string(containsString("id=\"projectStatus\""))).andExpect(content().string(containsString("v0.6.0")));
+  mvc.perform(get("/projects/index.html")).andExpect(status().isOk()).andExpect(content().string(containsString("id=\"projectStatus\""))).andExpect(content().string(containsString("v0.6.1-phase1")));
   mvc.perform(get("/projects/app.js")).andExpect(status().isOk()).andExpect(content().string(containsString("/api/v1/projects"))).andExpect(content().string(containsString("/api/v1/drawings/preview.svg"))).andExpect(content().string(containsString("phase3-dialog-cancel-hotfix")));
  }
 }
