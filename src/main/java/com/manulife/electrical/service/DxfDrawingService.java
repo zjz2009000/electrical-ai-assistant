@@ -243,7 +243,29 @@ public class DxfDrawingService {
         text(dxf, x1, y1 - 4.0, 1.8, ascii(from), "TEXT");
         text(dxf, x2 - 8.0, y2 - 4.0, 1.8, ascii(to), "TEXT");
     }
-    private void renderControl(StringBuilder dxf, DrawingSpec spec, List<DeviceSpec> devices) { double x=25,y=135,right=-1; for(DeviceSpec device:devices){ if("CONTACTOR_AUX_NO".equals(device.type())&&"RUN_FEEDBACK_CONTACT".equals(device.function()))continue; SymbolDefinition symbol=symbols.get(device.symbolId()); if(right>0)line(dxf,right,y,x,y,"CONTROL_WIRE"); insert(dxf,spec,device,symbol,x,y); right=x+symbol.width(); x=right+18; if(x>385){x=25;y-=40;right=-1;}} }
+    private void renderControl(StringBuilder dxf, DrawingSpec spec, List<DeviceSpec> devices) {
+        double startX = 25.0;
+        double x = startX;
+        double y = 135.0;
+        double right = -1.0;
+        double minimumGap = 28.0;
+        double rowPitch = 48.0;
+        double rightLimit = 385.0;
+        for (DeviceSpec device : devices) {
+            if ("CONTACTOR_AUX_NO".equals(device.type()) && "RUN_FEEDBACK_CONTACT".equals(device.function())) continue;
+            SymbolDefinition symbol = symbols.get(device.symbolId());
+            double width = Math.max(symbol.width(), 20.0);
+            if (x + width > rightLimit && right > 0.0) {
+                x = startX;
+                y -= rowPitch;
+                right = -1.0;
+            }
+            if (right > 0.0) line(dxf, right, y, x, y, "CONTROL_WIRE");
+            insert(dxf, spec, device, symbol, x, y);
+            right = x + width;
+            x = right + minimumGap;
+        }
+    }
     private void renderSeries(StringBuilder dxf,DrawingSpec spec,List<DeviceSpec> devices,double startX,double y,double gap){double x=startX,right=-1;for(DeviceSpec device:devices){SymbolDefinition symbol=symbols.get(device.symbolId());if(right>0)line(dxf,right,y,x,y,"WIRE");insert(dxf,spec,device,symbol,x,y);right=x+symbol.width();x=right+gap;}}
 
     private void insert(StringBuilder dxf, DrawingSpec spec, DeviceSpec device, SymbolDefinition symbol, double x, double y) {
