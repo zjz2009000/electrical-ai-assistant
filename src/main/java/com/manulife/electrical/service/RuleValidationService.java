@@ -19,7 +19,7 @@ import java.util.Set;
 @Service
 public class RuleValidationService {
 
-    private static final Set<String> EXTERNAL_NODES = Set.of("SOURCE", "CONTROL_L", "CONTROL_N", "DI_SUPPLY", "DI_COMMON", "FIRE_SIGNAL", "FIRE_COMMON");
+    private static final Set<String> EXTERNAL_NODES = Set.of("SOURCE", "CONTROL_L", "CONTROL_N", "DI_SUPPLY", "DI_COMMON", "FIRE_SIGNAL", "FIRE_COMMON", "DCS_EARTH");
     private final SymbolLibraryService symbolLibraryService;
     private final TemplateLibraryService templateLibraryService;
 
@@ -39,6 +39,7 @@ public class RuleValidationService {
         if (!Boolean.TRUE.equals(spec.localControl()) && !Boolean.TRUE.equals(spec.remoteControl())) add(issues, "E003", Severity.BLOCKING, "controlMode", "至少选择一种控制模式。");
         Map<String, DeviceSpec> devices = validateDevices(spec, issues);
         validateNets(spec, devices, issues);
+        validateShieldGrounding(spec, issues);
         if (spec.startingMethod() == StartingMethod.DOL) validateDol(spec, issues);
         if (spec.startingMethod() == StartingMethod.VFD) validateVfd(spec, issues);
         if (spec.openQuestions().stream().anyMatch(question -> question.severity() == Severity.BLOCKING)) add(issues, "E007", Severity.BLOCKING, "openQuestions", "存在未确认的阻断问题，只能生成工程预览。");
@@ -79,6 +80,29 @@ public class RuleValidationService {
         }
     }
 
+    private void validateShieldGrounding(DrawingSpec spec, List<ValidationIssue> issues) {
+        List<NetSpec> shieldNets = spec.nets().stream()
+                .filter(net -> net.terminals() != null && net.terminals().stream().anyMatch(value -> value != null && value.endsWith(".SHIELD")))
+                .toList();
+        for (NetSpec net : shieldNets) {
+            List<String> terminals = net.terminals() == null ? List.of() : net.terminals();
+            long earthCount = terminals.stream().filter("DCS_EARTH"::equals).count();
+            long shieldTerminalCount = terminals.stream().filter(value -> value.endsWith(".SHIELD")).count();
+            if (shieldTerminalCount != 1) {
+                add(issues, "E301", Severity.BLOCKING, "nets", "屏蔽网络必须且只能包含一个设备屏蔽端：" + net.netNumber());
+            }
+            if (earthCount == 0) {
+                add(issues, "E302", Severity.BLOCKING, "nets", "屏蔽网络必须在DCS侧接地：" + net.netNumber());
+            } else if (earthCount > 1) {
+                add(issues, "E303", Severity.BLOCKING, "nets", "屏蔽网络禁止多点接地：" + net.netNumber());
+            }
+            boolean hasUnexpectedTerminal = terminals.stream()
+                    .anyMatch(value -> !"DCS_EARTH".equals(value) && !value.endsWith(".SHIELD"));
+            if (hasUnexpectedTerminal) {
+                add(issues, "E304", Severity.BLOCKING, "nets", "屏蔽网络现场侧必须悬空，不得连接其他端子：" + net.netNumber());
+            }
+        }
+    }
     private void validateTerminalReference(String reference, Map<String, DeviceSpec> devices, List<ValidationIssue> issues) {
         int separator = reference.indexOf('.');
         if (separator < 0) {

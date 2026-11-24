@@ -53,6 +53,32 @@ class RuleValidationServiceTest {
         assertThat(codes(validator.validate(copyWithNets(base, nets)))).contains("E206");
     }
 
+    @Test
+    void validSingleEndedShieldGroundShouldPass() {
+        DrawingSpec base = parser.parse("设备编号 P-305，380V、15kW水泵电机，直接启动，仅就地控制。");
+        List<NetSpec> nets = new ArrayList<>(base.nets());
+        nets.add(new NetSpec("SH001", "SHIELD", List.of("AO1.SHIELD", "DCS_EARTH")));
+        assertThat(codes(validator.validate(copyWithNets(base, nets))))
+                .doesNotContain("E301", "E302", "E303", "E304");
+    }
+
+    @Test
+    void shieldWithoutDcsEarthShouldBeRejected() {
+        DrawingSpec base = parser.parse("设备编号 P-306，380V、15kW水泵电机，直接启动，仅就地控制。");
+        List<NetSpec> nets = new ArrayList<>(base.nets());
+        nets.add(new NetSpec("SH002", "SHIELD", List.of("AO1.SHIELD", "CONTROL_N")));
+        assertThat(codes(validator.validate(copyWithNets(base, nets))))
+                .contains("E302", "E304");
+    }
+
+    @Test
+    void shieldConnectedAtFieldSideShouldBeRejected() {
+        DrawingSpec base = parser.parse("设备编号 P-307，380V、15kW水泵电机，直接启动，仅就地控制。");
+        List<NetSpec> nets = new ArrayList<>(base.nets());
+        nets.add(new NetSpec("SH003", "SHIELD", List.of("AO1.SHIELD", "DCS_EARTH", "M1.PE")));
+        assertThat(codes(validator.validate(copyWithNets(base, nets))))
+                .contains("E304");
+    }
     private List<String> codes(List<ValidationIssue> issues) {
         return issues.stream().map(ValidationIssue::code).toList();
     }
