@@ -51,7 +51,7 @@ public class DxfDrawingService {
         if (Boolean.TRUE.equals(approved)) {
             titleBlock(dxf, spec, revisionLabel, approvedBy, approvedAt);
         } else {
-            text(dxf, 10, 12, 3, "ENGINEERING PREVIEW - NOT FOR CONSTRUCTION", "TEXT");
+            previewTitleBlock(dxf, spec); text(dxf, 10, 12, 3, "ENGINEERING PREVIEW - NOT FOR CONSTRUCTION", "TEXT");
         }
         pair(dxf, 0, "ENDSEC"); pair(dxf, 0, "EOF"); return dxf.toString();
     }
@@ -338,6 +338,17 @@ public class DxfDrawingService {
         return power + " / " + voltage;
     }
     private void attrib(StringBuilder dxf,DxfAttributeDefinition a,double x,double y,String value){pair(dxf,0,"ATTRIB");pair(dxf,8,"DEVICE");pair(dxf,10,x+a.x());pair(dxf,20,y+a.y());pair(dxf,40,a.height()==null||a.height()<=0?2.5:a.height());pair(dxf,1,ascii(value));pair(dxf,2,a.tag());pair(dxf,70,0);}
+    private void previewTitleBlock(StringBuilder dxf, DrawingSpec spec) {
+        double left = 238, right = 415, bottom = 2, top = 34;
+        rectangle(dxf, left, bottom, right, top, "TITLE_BLOCK");
+        line(dxf, left, 28, right, 28, "TITLE_BLOCK"); line(dxf, left, 22, right, 22, "TITLE_BLOCK");
+        line(dxf, left, 16, right, 16, "TITLE_BLOCK"); line(dxf, left, 10, right, 10, "TITLE_BLOCK");
+        text(dxf, 242, 29.5, 2.5, ascii(spec.title()), "TITLE_BLOCK");
+        text(dxf, 242, 23.5, 2.2, ascii("DRAWING " + spec.drawingNumber()), "TITLE_BLOCK");
+        text(dxf, 242, 17.5, 2.2, ascii("LOAD " + spec.loadTag() + " | TEMPLATE " + spec.templateId()), "TITLE_BLOCK");
+        text(dxf, 242, 11.5, 2.2, ascii("REV " + spec.revision() + " | A3 | NTS"), "TITLE_BLOCK");
+        text(dxf, 242, 5.0, 2.0, "ELECTRICAL AI ASSISTANT | SHEET 1/1", "TITLE_BLOCK");
+    }
     private void titleBlock(StringBuilder dxf, DrawingSpec spec, String revisionLabel, String approvedBy, OffsetDateTime approvedAt) {
         double left = 238, right = 415, bottom = 2, top = 34;
         rectangle(dxf, left, bottom, right, top, "TITLE_BLOCK");

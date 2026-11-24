@@ -15,9 +15,9 @@ public class SvgDrawingService {
     public String render(DrawingSpec spec) {
         Layout layout = Layout.create(spec);
         StringBuilder svg = new StringBuilder();
-        svg.append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1500\" height=\"980\" viewBox=\"0 0 1500 980\">");
-        svg.append("<style>text{font-family:Arial,'Microsoft YaHei',sans-serif;fill:#111}.wire{stroke:#111;stroke-width:2;fill:none}.power{stroke:#b91c1c}.control{stroke:#1d4ed8}.dcs{stroke:#047857}.pe{stroke:#15803d;stroke-dasharray:6 4}.shield{stroke:#0891b2;stroke-width:2;fill:none;stroke-dasharray:10 6}.shield-note{fill:#0e7490;font-size:12px;font-weight:700}.shield-tag{fill:#0e7490;font-size:13px;font-weight:800}.shield-note-end{text-anchor:end}.shield-earth{stroke:#0891b2;stroke-width:2;fill:none}.device{stroke:#111;stroke-width:2;fill:#fff}.device-tag{text-anchor:middle;font-size:14px;font-weight:700}.device-name{text-anchor:middle;font-size:12px}.net-label{font-size:11px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}.net-label-middle{text-anchor:middle;dominant-baseline:auto}.net-label-attached{pointer-events:none}.net-label-collision-safe{paint-order:stroke;stroke:#fff;stroke-width:4px}.net-label-occupancy-safe{stroke-width:5px}.net-label-zone-power{fill:#7f1d1d}.net-label-zone-control{fill:#1e3a8a}.net-label-zone-dcs{fill:#065f46}.net-label-zone-pe{fill:#166534}.title{font-size:25px;font-weight:bold}.section{font-size:19px;font-weight:bold}.label{font-size:14px}.small{font-size:12px}.junction{fill:#111}</style>");
-        svg.append("<rect x=\"20\" y=\"20\" width=\"1460\" height=\"940\" fill=\"white\" stroke=\"#111\" stroke-width=\"2\"/>");
+        svg.append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420mm\" height=\"297mm\" viewBox=\"0 0 1680 1188\" role=\"img\" aria-label=\"A3 landscape electrical drawing\">");
+        svg.append("<style>text{font-family:Arial,'Microsoft YaHei',sans-serif;fill:#111}.wire{stroke:#111;stroke-width:2;fill:none}.power{stroke:#b91c1c}.control{stroke:#1d4ed8}.dcs{stroke:#047857}.pe{stroke:#15803d;stroke-dasharray:6 4}.shield{stroke:#0891b2;stroke-width:2;fill:none;stroke-dasharray:10 6}.shield-note{fill:#0e7490;font-size:12px;font-weight:700}.shield-tag{fill:#0e7490;font-size:13px;font-weight:800}.shield-note-end{text-anchor:end}.shield-earth{stroke:#0891b2;stroke-width:2;fill:none}.device{stroke:#111;stroke-width:2;fill:#fff}.device-tag{text-anchor:middle;font-size:14px;font-weight:700}.device-name{text-anchor:middle;font-size:12px}.net-label{font-size:11px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}.net-label-middle{text-anchor:middle;dominant-baseline:auto}.net-label-attached{pointer-events:none}.net-label-collision-safe{paint-order:stroke;stroke:#fff;stroke-width:4px}.net-label-occupancy-safe{stroke-width:5px}.net-label-zone-power{fill:#7f1d1d}.net-label-zone-control{fill:#1e3a8a}.net-label-zone-dcs{fill:#065f46}.net-label-zone-pe{fill:#166534}.title{font-size:25px;font-weight:bold}.section{font-size:19px;font-weight:bold}.label{font-size:14px}.small{font-size:12px}.junction{fill:#111}.sheet-border{fill:white;stroke:#111;stroke-width:2}.title-block{fill:#fff;stroke:#111;stroke-width:2}.title-grid{stroke:#111;stroke-width:1}.title-label{font-size:11px;fill:#475467}.title-value{font-size:13px;font-weight:700}.sheet-note{fill:#fff7d6;stroke:#d97706}@page{size:A3 landscape;margin:0}@media print{.sheet-border{stroke-width:1}.sheet-note{fill:white}svg{width:420mm;height:297mm}}</style>");
+        svg.append("<rect class=\"sheet-border\" x=\"80\" y=\"40\" width=\"1560\" height=\"1108\"/>");
         svg.append(text(50, 55, "title", esc(spec.title())));
         svg.append(text(50, 82, "small", "图号: " + esc(spec.drawingNumber()) + "　模板: " + esc(spec.templateId()) + "　版本: " + esc(spec.revision())));
         svg.append(text(45, 120, "section", "主回路"));
@@ -25,12 +25,32 @@ public class SvgDrawingService {
         svg.append(text(45, 695, "section", "DCS I/O 与反馈"));
         for (DeviceSpec device : spec.devices()) svg.append(drawDevice(device, layout.boxes.get(device.tag())));
         for (NetSpec net : spec.nets()) svg.append(drawNet(net, layout));
-        svg.append("<rect x=\"45\" y=\"875\" width=\"1410\" height=\"55\" fill=\"#fff7d6\" stroke=\"#d97706\"/>");
-        svg.append(text(65, 908, "label", "拓扑已按NetSpec绘制；短路能力、保护整定、DCS干/湿接点和急停安全等级仍需确认。"));
+        svg.append("<rect class=\"sheet-note\" x=\"80\" y=\"1030\" width=\"1000\" height=\"88\"/>");
+        svg.append(text(100, 1065, "label", "拓扑已按NetSpec绘制；短路能力、保护整定、DCS干/湿接点和急停安全等级仍需确认。")); svg.append(drawTitleBlock(spec));
         svg.append("</svg>");
         return svg.toString();
     }
 
+    private String drawTitleBlock(DrawingSpec spec) {
+        double left = 1100.0, top = 1000.0, right = 1640.0, bottom = 1148.0;
+        StringBuilder block = new StringBuilder("<g class=\"a3-title-block\">");
+        block.append("<rect class=\"title-block\" x=\"").append(left).append("\" y=\"").append(top).append("\" width=\"").append(right - left).append("\" height=\"").append(bottom - top).append("\"/>");
+        for (double y : new double[]{1032.0, 1062.0, 1092.0, 1120.0}) block.append("<line class=\"title-grid\" x1=\"").append(left).append("\" y1=\"").append(y).append("\" x2=\"").append(right).append("\" y2=\"").append(y).append("\"/>");
+        block.append("<line class=\"title-grid\" x1=\"1370\" y1=\"1062\" x2=\"1370\" y2=\"1148\"/>");
+        block.append(titleCell(1115, 1021, "DRAWING TITLE", spec.title()));
+        block.append(titleCell(1115, 1052, "DRAWING NUMBER", spec.drawingNumber()));
+        block.append(titleCell(1115, 1082, "LOAD TAG", spec.loadTag()));
+        block.append(titleCell(1385, 1082, "TEMPLATE", spec.templateId()));
+        block.append(titleCell(1115, 1112, "REVISION", spec.revision()));
+        block.append(titleCell(1385, 1112, "SHEET SIZE / SCALE", "A3 / NTS"));
+        block.append(titleCell(1115, 1140, "GENERATED BY", "Electrical AI Assistant"));
+        block.append(titleCell(1385, 1140, "SHEET", "1 / 1"));
+        block.append("</g>");
+        return block.toString();
+    }
+    private String titleCell(double x, double y, String label, String value) {
+        return text(x, y - 12.0, "title-label", esc(label)) + text(x, y + 3.0, "title-value", esc(value));
+    }
     private String drawDevice(DeviceSpec device, Box box) {
         if (box == null) return "";
         SymbolDefinition symbol = symbols.get(device.symbolId());
