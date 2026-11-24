@@ -47,6 +47,7 @@ public class DxfDrawingService {
         text(dxf, 10, 175, 4, "CONTROL CIRCUIT", "TEXT"); renderControl(dxf, spec, spec.devices().stream().filter(d -> CONTROL_TYPES.contains(d.type())).toList());
         text(dxf, 10, 72, 4, "DCS IO", "TEXT"); renderSeries(dxf, spec, spec.devices().stream().filter(d -> d.type().startsWith("DCS")).toList(), 25, 45, 65);
         renderAnalogNets(dxf, spec);
+        renderAnalogShieldGrounding(dxf, spec);
         if (Boolean.TRUE.equals(approved)) {
             titleBlock(dxf, spec, revisionLabel, approvedBy, approvedAt);
         } else {
@@ -181,6 +182,31 @@ public class DxfDrawingService {
         if ("SOURCE".equals(device)) return terminal;
         if ("QF1".equals(device) && parts.length >= 3) return parts[1] + "." + terminal;
         return device + "." + terminal;
+    }
+    private void renderAnalogShieldGrounding(StringBuilder dxf, DrawingSpec spec) {
+        NetSpec shield = spec.nets().stream().filter(net -> "SH001".equals(net.netNumber()) || "SHIELD".equalsIgnoreCase(net.circuitType())).findFirst().orElse(null);
+        if (shield == null) return;
+        double startX = 28.0;
+        double endX = 156.0;
+        double shieldY = 34.0;
+        line(dxf, startX, shieldY, endX, shieldY, "PE");
+        line(dxf, startX, shieldY - 2.0, endX, shieldY - 2.0, "PE");
+        line(dxf, startX, shieldY - 2.0, startX, shieldY, "PE");
+        line(dxf, endX, shieldY - 2.0, endX, shieldY, "PE");
+        text(dxf, startX, shieldY + 3.0, 2.2, "SH001 ANALOG CABLE SHIELD", "TEXT");
+        text(dxf, startX, shieldY - 5.0, 1.8, terminalSummary(shield), "TEXT");
+        double earthX = endX + 8.0;
+        line(dxf, endX, shieldY - 1.0, earthX, shieldY - 1.0, "PE");
+        line(dxf, earthX, shieldY - 1.0, earthX, shieldY - 5.0, "PE");
+        line(dxf, earthX - 4.0, shieldY - 5.0, earthX + 4.0, shieldY - 5.0, "PE");
+        line(dxf, earthX - 2.8, shieldY - 7.0, earthX + 2.8, shieldY - 7.0, "PE");
+        line(dxf, earthX - 1.4, shieldY - 9.0, earthX + 1.4, shieldY - 9.0, "PE");
+        text(dxf, earthX + 6.0, shieldY - 6.0, 2.0, "SINGLE-POINT GROUND AT DCS", "TEXT");
+        text(dxf, earthX + 6.0, shieldY - 9.0, 1.8, "FIELD END ISOLATED / UNCONNECTED", "TEXT");
+    }
+    private String terminalSummary(NetSpec net) {
+        if (net == null || net.terminals() == null || net.terminals().isEmpty()) return "";
+        return String.join(" -> ", net.terminals());
     }
     private void renderAnalogNets(StringBuilder dxf, DrawingSpec spec) {
         Map<String, NetSpec> analog = spec.nets().stream().filter(net -> "A001".equals(net.netNumber()) || "A002".equals(net.netNumber()) || "A003".equals(net.netNumber()) || "A004".equals(net.netNumber())).collect(java.util.stream.Collectors.toMap(NetSpec::netNumber, net -> net));

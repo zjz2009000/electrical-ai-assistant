@@ -48,4 +48,11 @@ class RequirementParserServiceTest {
         assertThat(spec.ratedPowerKw()).isNull();
         assertThat(spec.openQuestions()).anyMatch(question -> "ratedPowerKw".equals(question.field()));
     }
+    @Test
+    void explicitVfdShieldRequirementShouldHaveNoBlockingOpenQuestions() {
+        DrawingSpec spec = parser.parse("设备编号 F-901，380V、22kW风机变频控制回路，现场和DCS远程控制，不需要旁路，频率给定采用4-20mA，模拟量电缆屏蔽层在控制柜侧单点接地，现场侧绝缘悬空。");
+        assertThat(spec.openQuestions()).noneMatch(question -> question.severity().name().equals("BLOCKING"));
+        assertThat(spec.openQuestions()).anyMatch(question -> "shortCircuitCurrentKa".equals(question.field()) && question.severity().name().equals("WARNING"));
+        assertThat(spec.openQuestions()).noneMatch(question -> "dcsIoType".equals(question.field()));
+    }
 }

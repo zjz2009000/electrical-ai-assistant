@@ -39,7 +39,7 @@ public class SymbolLibraryService {
         add(definitions, symbol("IEC_TERMINAL", "TERMINAL", "端子排", "TERMINAL", 12.0, 10.0, List.of("IN", "OUT", "PE"), List.of("TAG", "NUMBER")));
         add(definitions, symbol("DCS_DI", "DCS_DI", "DCS数字量输入", "DCS", 26.0, 12.0, List.of("IN", "COM"), List.of("TAG", "CHANNEL", "SIGNAL", "INPUT_TYPE")));
         add(definitions, symbol("DCS_DO", "DCS_DO", "DCS数字量输出", "DCS", 26.0, 12.0, List.of("OUT", "COM"), List.of("TAG", "CHANNEL", "SIGNAL", "OUTPUT_TYPE")));
-        add(definitions, symbol("DCS_AO", "DCS_AO", "DCS模拟量输出", "DCS", 26.0, 12.0, List.of("OUT+", "OUT-"), List.of("TAG", "CHANNEL", "SIGNAL", "RANGE")));
+        add(definitions, symbol("DCS_AO", "DCS_AO", "DCS模拟量输出", "DCS", 26.0, 12.0, List.of("OUT+", "OUT-", "SHIELD"), List.of("TAG", "CHANNEL", "SIGNAL", "RANGE")));
         symbols = Collections.unmodifiableMap(definitions);
     }
 

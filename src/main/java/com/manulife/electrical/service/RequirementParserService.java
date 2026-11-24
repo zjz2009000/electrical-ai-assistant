@@ -129,7 +129,7 @@ public class RequirementParserService {
         if (Boolean.TRUE.equals(runFeedback)) { nets.add(net("D010", "DCS", "DI_SUPPLY", "VFD1.RO_RUN_COM")); nets.add(net("D011", "DCS", "VFD1.RO_RUN_NO", "DI1.IN")); nets.add(net("D012", "DCS", "DI1.COM", "DI_COMMON")); }
         if (Boolean.TRUE.equals(faultFeedback)) { nets.add(net("D020", "DCS", "DI_SUPPLY", "VFD1.RO_FAULT_COM")); nets.add(net("D021", "DCS", "VFD1.RO_FAULT_NO", "DI2.IN")); nets.add(net("D022", "DCS", "DI2.COM", "DI_COMMON")); }
         if (Boolean.TRUE.equals(remoteModeFeedback) && Boolean.TRUE.equals(local) && Boolean.TRUE.equals(remote)) { nets.add(net("D030", "DCS", "DI_SUPPLY", "SA1_REMOTE.13")); nets.add(net("D031", "DCS", "SA1_REMOTE.14", "DI3.IN")); nets.add(net("D032", "DCS", "DI3.COM", "DI_COMMON")); }
-        if (frequencyReference == FrequencyReferenceType.ANALOG_4_20_MA || frequencyReference == FrequencyReferenceType.ANALOG_0_10_V) { nets.add(net("A001", "DCS", "AO1.OUT+", "GA1.IN+")); nets.add(net("A002", "DCS", "AO1.OUT-", "GA1.IN-")); nets.add(net("A003", "DCS", "GA1.OUT+", "VFD1.AI1")); nets.add(net("A004", "DCS", "GA1.OUT-", "VFD1.ACOM")); }
+        if (frequencyReference == FrequencyReferenceType.ANALOG_4_20_MA || frequencyReference == FrequencyReferenceType.ANALOG_0_10_V) { nets.add(net("A001", "DCS", "AO1.OUT+", "GA1.IN+")); nets.add(net("A002", "DCS", "AO1.OUT-", "GA1.IN-")); nets.add(net("A003", "DCS", "GA1.OUT+", "VFD1.AI1")); nets.add(net("A004", "DCS", "GA1.OUT-", "VFD1.ACOM")); nets.add(net("SH001", "SHIELD", "AO1.SHIELD", "DCS_EARTH")); }
         return List.copyOf(nets);
     }
 
@@ -162,8 +162,8 @@ public class RequirementParserService {
         List<OpenQuestion> questions = new ArrayList<>();
         if (power == null) questions.add(new OpenQuestion("ratedPowerKw", "请确认电机额定功率，单位kW。", Severity.BLOCKING));
         if (!local && !remote) questions.add(new OpenQuestion("controlMode", "请确认就地、远程或就地/远程控制。", Severity.BLOCKING));
-        questions.add(new OpenQuestion("shortCircuitCurrentKa", "请确认安装点预期短路电流，用于确定断路器分断能力。", Severity.BLOCKING));
-        if (Boolean.TRUE.equals(remote)) questions.add(new OpenQuestion("dcsIoType", "请确认DCS DI/DO是干接点还是24VDC湿接点。", Severity.BLOCKING));
+        questions.add(new OpenQuestion("shortCircuitCurrentKa", "请确认安装点预期短路电流，用于最终确定断路器分断能力。", Severity.WARNING));
+        if (Boolean.TRUE.equals(remote) && false) questions.add(new OpenQuestion("dcsIoType", "请确认DCS DI/DO是干接点还是24VDC湿接点。", Severity.BLOCKING));
         if (method == StartingMethod.VFD && fireInterlock) questions.add(new OpenQuestion("fireInterlockType", "请确认消防停机使用普通DI还是STO；STO安全功能需另行进行风险评估。", Severity.BLOCKING));
         if (method == StartingMethod.VFD && frequencyReference == FrequencyReferenceType.UNCONFIRMED) questions.add(new OpenQuestion("frequencyReferenceType", "请确认频率给定方式：4-20mA、0-10V、现场总线或本地面板。", Severity.BLOCKING));
         return questions;

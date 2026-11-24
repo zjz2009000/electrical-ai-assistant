@@ -79,6 +79,17 @@ class RuleValidationServiceTest {
         assertThat(codes(validator.validate(copyWithNets(base, nets))))
                 .contains("E304");
     }
+    @Test
+    void analogShieldTopologyShouldNotContainStructuralErrors() {
+        DrawingSpec spec = parser.parse("设备编号 F-901，22kW 380V 变频风机，DCS给定4-20mA频率，现场和远程控制，模拟量电缆屏蔽层在控制柜侧单点接地，现场侧绝缘悬空。");
+        assertThat(spec.nets()).anySatisfy(net -> {
+            if ("SH001".equals(net.netNumber())) {
+                assertThat(net.terminals()).containsExactly("AO1.SHIELD", "DCS_EARTH");
+            }
+        });
+        assertThat(codes(validator.validate(spec)))
+                .doesNotContain("E204", "E205", "E206", "E301", "E302", "E303", "E304");
+    }
     private List<String> codes(List<ValidationIssue> issues) {
         return issues.stream().map(ValidationIssue::code).toList();
     }
