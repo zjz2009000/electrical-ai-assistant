@@ -16,7 +16,7 @@ public class SvgDrawingService {
         Layout layout = Layout.create(spec);
         StringBuilder svg = new StringBuilder();
         svg.append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1500\" height=\"980\" viewBox=\"0 0 1500 980\">");
-        svg.append("<style>text{font-family:Arial,'Microsoft YaHei',sans-serif;fill:#111}.wire{stroke:#111;stroke-width:2;fill:none}.power{stroke:#b91c1c}.control{stroke:#1d4ed8}.dcs{stroke:#047857}.pe{stroke:#15803d;stroke-dasharray:6 4}.device{stroke:#111;stroke-width:2;fill:#fff}.title{font-size:25px;font-weight:bold}.section{font-size:19px;font-weight:bold}.label{font-size:14px}.small{font-size:12px}.junction{fill:#111}</style>");
+        svg.append("<style>text{font-family:Arial,'Microsoft YaHei',sans-serif;fill:#111}.wire{stroke:#111;stroke-width:2;fill:none}.power{stroke:#b91c1c}.control{stroke:#1d4ed8}.dcs{stroke:#047857}.pe{stroke:#15803d;stroke-dasharray:6 4}.shield{stroke:#0891b2;stroke-width:2;fill:none;stroke-dasharray:10 6}.shield-note{fill:#0e7490;font-size:12px;font-weight:700}.shield-tag{fill:#0e7490;font-size:13px;font-weight:800}.shield-note-end{text-anchor:end}.shield-earth{stroke:#0891b2;stroke-width:2;fill:none}.device{stroke:#111;stroke-width:2;fill:#fff}.title{font-size:25px;font-weight:bold}.section{font-size:19px;font-weight:bold}.label{font-size:14px}.small{font-size:12px}.junction{fill:#111}</style>");
         svg.append("<rect x=\"20\" y=\"20\" width=\"1460\" height=\"940\" fill=\"white\" stroke=\"#111\" stroke-width=\"2\"/>");
         svg.append(text(50, 55, "title", esc(spec.title())));
         svg.append(text(50, 82, "small", "图号: " + esc(spec.drawingNumber()) + "　模板: " + esc(spec.templateId()) + "　版本: " + esc(spec.revision())));
@@ -44,10 +44,11 @@ public class SvgDrawingService {
     }
 
     private String drawNet(NetSpec net, Layout layout) {
+        if ("SHIELD".equalsIgnoreCase(net.circuitType())) return drawShieldNet(net, layout);
         List<Point> points = net.terminals().stream().map(layout::terminal).filter(Objects::nonNull).toList();
         if (points.size() < 2) return "";
         Point root = points.get(0);
-        String css = switch (net.circuitType()) { case "POWER" -> "wire power"; case "DCS", "FIRE" -> "wire dcs"; case "PE" -> "wire pe"; default -> "wire control"; };
+        String css = switch (net.circuitType()) { case "POWER" -> "wire power"; case "DCS", "FIRE" -> "wire dcs"; case "PE" -> "wire pe"; case "SHIELD" -> "wire shield"; default -> "wire control"; };
         StringBuilder path = new StringBuilder();
         for (int index = 1; index < points.size(); index++) {
             Point target = points.get(index);
@@ -60,6 +61,30 @@ public class SvgDrawingService {
         return path.toString();
     }
 
+    private String drawShieldNet(NetSpec net, Layout layout) {
+        Point source = layout.terminal("AO1.SHIELD");
+        Point earth = layout.terminal("DCS_EARTH");
+        if (source == null || earth == null) return "";
+        double routeY = 835.0;
+        double labelX = Math.min(source.x + 110.0, 760.0);
+        double earthX = Math.min(earth.x, 1180.0);
+        StringBuilder result = new StringBuilder("<g class=\"shield-network\">");
+        result.append("<path class=\"wire shield\" d=\"M ").append(source.x).append(' ').append(source.y)
+                .append(" V ").append(routeY).append(" H ").append(earthX).append("\"/>");
+        result.append(text(labelX, routeY - 10.0, "shield-tag", esc(net.netNumber())));
+        result.append(text(labelX, routeY + 22.0, "shield-note", "FIELD END: ISOLATED / UNCONNECTED"));
+        result.append(drawShieldEarthSymbol(earthX, routeY));
+        result.append(text(earthX - 12.0, routeY - 42.0, "shield-note shield-note-end", "DCS_EARTH"));
+        result.append(text(earthX - 12.0, routeY - 25.0, "shield-note shield-note-end", "DCS SIDE SINGLE-POINT GROUND"));
+        result.append("</g>");
+        return result.toString();
+    }
+    private String drawShieldEarthSymbol(double x, double y) {
+        return "<g class=\"shield-earth\"><line x1=\"" + x + "\" y1=\"" + y + "\" x2=\"" + x + "\" y2=\"" + (y + 15) + "\"/>"
+                + "<line x1=\"" + (x - 12) + "\" y1=\"" + (y + 15) + "\" x2=\"" + (x + 12) + "\" y2=\"" + (y + 15) + "\"/>"
+                + "<line x1=\"" + (x - 8) + "\" y1=\"" + (y + 21) + "\" x2=\"" + (x + 8) + "\" y2=\"" + (y + 21) + "\"/>"
+                + "<line x1=\"" + (x - 4) + "\" y1=\"" + (y + 27) + "\" x2=\"" + (x + 4) + "\" y2=\"" + (y + 27) + "\"/></g>";
+    }
     private String displayTag(DeviceSpec device) { return device.attributes().getOrDefault("DEVICE_TAG", device.tag()); }
     private String text(double x, double y, String cssClass, String value) { return "<text x=\"" + x + "\" y=\"" + y + "\" class=\"" + cssClass + "\">" + value + "</text>"; }
     private String esc(String value) { return value == null ? "" : value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
@@ -81,7 +106,7 @@ public class SvgDrawingService {
             layout.externals.put("DI_SUPPLY", new Point(55, 780));
             layout.externals.put("DI_COMMON", new Point(1425, 780));
             layout.externals.put("FIRE_SIGNAL", new Point(55, 720));
-            layout.externals.put("FIRE_COMMON", new Point(1425, 720));
+            layout.externals.put("FIRE_COMMON", new Point(1425, 720)); layout.externals.put("DCS_EARTH", new Point(1180, 835));
             double powerX = 130;
             double controlX = 130;
             double dcsX = 130;

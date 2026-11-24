@@ -22,7 +22,7 @@ class DxfAnalogShieldGroundingTest {
         when(symbols.get(anyString())).thenReturn(new SymbolDefinition("GEN", "GEN", "GEN", "GEN", 20.0, 12.0, List.of(), List.of()));
         when(mappings.resolveBlockName(anyString(), anyString())).thenReturn("GEN");
         String dxf = new DxfDrawingService(symbols, mappings, assets).render(parsed);
-        assertThat(dxf).contains("SH001 ANALOG CABLE SHIELD", "AO1.SHIELD", "DCS_EARTH", "SINGLE-POINT GROUND AT DCS", "FIELD END ISOLATED / UNCONNECTED");
+        assertThat(dxf).contains("SH001 ANALOG CABLE SHIELD", "AO1.SHIELD", "DCS_EARTH", "SINGLE-POINT GROUND AT DCS", "FIELD END ISOLATED / UNCONNECTED", "SHIELD", "DASHED");
     }
 
     @Test

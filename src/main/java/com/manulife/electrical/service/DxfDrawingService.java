@@ -61,13 +61,19 @@ public class DxfDrawingService {
     private void tables(StringBuilder dxf, DrawingSpec spec) {
         Set<DxfLayerDefinition> layers = new LinkedHashSet<>();
         layers.add(new DxfLayerDefinition("0", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("DEVICE", 7, "CONTINUOUS", false, false));
-        layers.add(new DxfLayerDefinition("WIRE", 1, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("PE", 3, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("NET", 3, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TERMINAL", 2, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TEXT", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("BORDER", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TITLE_BLOCK", 7, "CONTINUOUS", false, false));
+        layers.add(new DxfLayerDefinition("WIRE", 1, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("PE", 3, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("SHIELD", 4, "DASHED", false, false)); layers.add(new DxfLayerDefinition("NET", 3, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TERMINAL", 2, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TEXT", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("BORDER", 7, "CONTINUOUS", false, false)); layers.add(new DxfLayerDefinition("TITLE_BLOCK", 7, "CONTINUOUS", false, false));
         for (DeviceSpec device : spec.devices()) { EnterpriseBlockAsset asset = assets.find(device.symbolId()); if (asset != null) layers.addAll(asset.layers()); }
-        pair(dxf, 0, "SECTION"); pair(dxf, 2, "TABLES"); pair(dxf, 0, "TABLE"); pair(dxf, 2, "LAYER"); pair(dxf, 70, layers.size());
+        pair(dxf, 0, "SECTION"); pair(dxf, 2, "TABLES"); writeLineTypeTable(dxf); pair(dxf, 0, "TABLE"); pair(dxf, 2, "LAYER"); pair(dxf, 70, layers.size());
         for (DxfLayerDefinition layer : layers) { pair(dxf, 0, "LAYER"); pair(dxf, 2, layer.name()); pair(dxf, 70, 0); pair(dxf, 62, layer.colorIndex()); pair(dxf, 6, layer.lineType()); }
         pair(dxf, 0, "ENDTAB"); pair(dxf, 0, "ENDSEC");
     }
 
+    private void writeLineTypeTable(StringBuilder dxf) {
+        pair(dxf, 0, "TABLE"); pair(dxf, 2, "LTYPE"); pair(dxf, 70, 2);
+        pair(dxf, 0, "LTYPE"); pair(dxf, 2, "CONTINUOUS"); pair(dxf, 70, 0); pair(dxf, 3, "Solid line"); pair(dxf, 72, 65); pair(dxf, 73, 0); pair(dxf, 40, 0.0);
+        pair(dxf, 0, "LTYPE"); pair(dxf, 2, "DASHED"); pair(dxf, 70, 0); pair(dxf, 3, "Dashed __ __ __"); pair(dxf, 72, 65); pair(dxf, 73, 2); pair(dxf, 40, 12.0); pair(dxf, 49, 8.0); pair(dxf, 74, 0); pair(dxf, 49, -4.0); pair(dxf, 74, 0);
+        pair(dxf, 0, "ENDTAB");
+    }
     private void blocks(StringBuilder dxf, DrawingSpec spec) {
         pair(dxf, 0, "SECTION"); pair(dxf, 2, "BLOCKS"); Set<String> written = new LinkedHashSet<>();
         for (DeviceSpec device : spec.devices()) {
@@ -189,20 +195,20 @@ public class DxfDrawingService {
         double startX = 28.0;
         double endX = 156.0;
         double shieldY = 34.0;
-        line(dxf, startX, shieldY, endX, shieldY, "PE");
-        line(dxf, startX, shieldY - 2.0, endX, shieldY - 2.0, "PE");
-        line(dxf, startX, shieldY - 2.0, startX, shieldY, "PE");
-        line(dxf, endX, shieldY - 2.0, endX, shieldY, "PE");
-        text(dxf, startX, shieldY + 3.0, 2.2, "SH001 ANALOG CABLE SHIELD", "TEXT");
-        text(dxf, startX, shieldY - 5.0, 1.8, terminalSummary(shield), "TEXT");
+        line(dxf, startX, shieldY, endX, shieldY, "SHIELD");
+        line(dxf, startX, shieldY - 2.0, endX, shieldY - 2.0, "SHIELD");
+        line(dxf, startX, shieldY - 2.0, startX, shieldY, "SHIELD");
+        line(dxf, endX, shieldY - 2.0, endX, shieldY, "SHIELD");
+        text(dxf, startX, shieldY + 3.0, 2.2, "SH001 ANALOG CABLE SHIELD", "SHIELD");
+        text(dxf, startX, shieldY - 5.0, 1.8, terminalSummary(shield), "SHIELD");
         double earthX = endX + 8.0;
-        line(dxf, endX, shieldY - 1.0, earthX, shieldY - 1.0, "PE");
-        line(dxf, earthX, shieldY - 1.0, earthX, shieldY - 5.0, "PE");
-        line(dxf, earthX - 4.0, shieldY - 5.0, earthX + 4.0, shieldY - 5.0, "PE");
-        line(dxf, earthX - 2.8, shieldY - 7.0, earthX + 2.8, shieldY - 7.0, "PE");
-        line(dxf, earthX - 1.4, shieldY - 9.0, earthX + 1.4, shieldY - 9.0, "PE");
-        text(dxf, earthX + 6.0, shieldY - 6.0, 2.0, "SINGLE-POINT GROUND AT DCS", "TEXT");
-        text(dxf, earthX + 6.0, shieldY - 9.0, 1.8, "FIELD END ISOLATED / UNCONNECTED", "TEXT");
+        line(dxf, endX, shieldY - 1.0, earthX, shieldY - 1.0, "SHIELD");
+        line(dxf, earthX, shieldY - 1.0, earthX, shieldY - 5.0, "SHIELD");
+        line(dxf, earthX - 4.0, shieldY - 5.0, earthX + 4.0, shieldY - 5.0, "SHIELD");
+        line(dxf, earthX - 2.8, shieldY - 7.0, earthX + 2.8, shieldY - 7.0, "SHIELD");
+        line(dxf, earthX - 1.4, shieldY - 9.0, earthX + 1.4, shieldY - 9.0, "SHIELD");
+        text(dxf, earthX + 6.0, shieldY - 6.0, 2.0, "SINGLE-POINT GROUND AT DCS", "SHIELD");
+        text(dxf, earthX + 6.0, shieldY - 9.0, 1.8, "FIELD END ISOLATED / UNCONNECTED", "SHIELD");
     }
     private String terminalSummary(NetSpec net) {
         if (net == null || net.terminals() == null || net.terminals().isEmpty()) return "";
