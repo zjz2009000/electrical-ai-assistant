@@ -24,3 +24,11 @@ application-local.yml
 # IntelliJ IDEA local metadata
 .idea/
 .idea/vcs.xml
+
+# Local development backups
+*.bak
+
+# AI development context
+*-context.txt
+*-git-review.txt
+electrical-ai-assistant-context.md
