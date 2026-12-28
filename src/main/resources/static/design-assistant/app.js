@@ -11,6 +11,7 @@
     el('refreshPreviewButton').addEventListener('click', renderPreview);
     el('downloadSpecButton').addEventListener('click', downloadSpec);
     el('downloadDxfButton').addEventListener('click', downloadDxf);
+    el('downloadPdfButton').addEventListener('click', downloadPdf);
   }
   async function checkHealth() { try { const health=await requestJson('/actuator/health'); setBadge(el('healthBadge'),health.status==='UP'?'服务正常':health.status,health.status==='UP'?'success':'danger'); } catch { setBadge(el('healthBadge'),'服务不可用','danger'); } }
   async function generateDesign() {
@@ -44,6 +45,21 @@
   function renderNets(nets){el('netCount').textContent=`${nets.length} 个网络`;el('netRows').innerHTML=nets.map(net=>`<tr><td>${escapeHtml(net.netNumber)}</td><td>${escapeHtml(net.circuitType)}</td><td>${escapeHtml((net.terminals||[]).join(' | '))}</td></tr>`).join('');}
   async function renderPreview(){if(!state.response?.spec)return;const response=await fetch('/api/v1/drawings/preview.svg',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(state.response.spec)});if(!response.ok)throw new Error(await errorMessage(response));const blob=await response.blob();revokePreview();state.previewUrl=URL.createObjectURL(blob);el('drawingPreview').data=state.previewUrl;}
   function downloadSpec(){if(state.response?.spec)downloadBlob(new Blob([JSON.stringify(state.response.spec,null,2)],{type:'application/json;charset=utf-8'}),`${state.response.spec.drawingNumber}.json`);}
+  async function downloadPdf(){
+    if(!state.response?.spec)return;
+    const button=el('downloadPdfButton');
+    setBusy(button,true,'Generating...');
+    try{
+      const response=await fetch('/api/v1/drawings/export.pdf',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8','Accept':'application/pdf'},body:JSON.stringify(state.response.spec)});
+      if(!response.ok)throw new Error(await errorMessage(response));
+      const disposition=response.headers.get('Content-Disposition')||'';
+      const utf8Match=disposition.match(/filename\*=UTF-8''([^;]+)/i);
+      const plainMatch=disposition.match(/filename="?([^";]+)"?/i);
+      const fallback=`${state.response.spec.drawingNumber}-${state.response.spec.revision||'P0'}.pdf`;
+      const fileName=utf8Match?decodeURIComponent(utf8Match[1]):plainMatch?plainMatch[1]:fallback;
+      downloadBlob(await response.blob(),fileName);
+    }catch(error){toast(error.message);}finally{setBusy(button,false,'Download PDF');}
+  }
   async function downloadDxf(){if(!state.response?.spec)return;const button=el('downloadDxfButton');setBusy(button,true,'生成中...');try{const response=await fetch('/api/v1/drawings/export.dxf',{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(state.response.spec)});if(!response.ok)throw new Error(await errorMessage(response));downloadBlob(await response.blob(),`${state.response.spec.drawingNumber}.dxf`);}catch(error){toast(error.message);}finally{setBusy(button,false,'下载 DXF');}}
   function reset(){el('requirement').value='';el('resultArea').classList.add('hidden');state.response=null;revokePreview();}
   function definitionRows(rows){return rows.map(([key,value])=>`<dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd>`).join('');}
