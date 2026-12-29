@@ -20,6 +20,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.time.Duration;
 
 @Service
 public class OpenAiCompatibleRequirementProvider implements RequirementProvider {
@@ -66,6 +67,7 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
     public RequirementParseResult parse(String requirement) {
         if (requirement == null || requirement.isBlank()) throw new IllegalArgumentException("requirement不能为空。");
         if (!isAvailable()) throw new RequirementProviderUnavailableException("AI Provider未启用或配置不完整。");
+        properties.validateRetryConfiguration();
         try {
             String requestBody = transportMapper.writeValueAsString(Map.of(
                     "model", properties.getModel(),
@@ -82,7 +84,7 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(requestBody, StandardCharsets.UTF_8))
                     .build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<String> response = sendWithRetry(request);
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw new RequirementProviderException("AI Provider调用失败，HTTP " + response.statusCode() + "。");
             }
@@ -100,6 +102,18 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
         }
     }
 
+    // PHASE_071_RETRY: retry only transient HTTP statuses, not arbitrary I/O errors.
+    private HttpResponse<String> sendWithRetry(HttpRequest request) throws IOException, InterruptedException {
+        Integer maxRetries = properties.getMaxRetries();
+        Duration delay = properties.getRetryInitialDelay();
+        for (Integer attempt = 0; ; attempt++) {
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            Integer status = response.statusCode();
+            if (attempt >= maxRetries || (status != 429 && status != 502 && status != 503 && status != 504)) return response;
+            Long waitMillis = Math.min(10000L, delay.toMillis() * (1L << attempt));
+            if (waitMillis > 0) Thread.sleep(waitMillis);
+        }
+    }
     private URI resolveEndpoint() {
         String baseUrl = properties.getBaseUrl().trim();
         if (baseUrl.endsWith("/v1/chat/completions")) return URI.create(baseUrl);

@@ -43,3 +43,5 @@ electrical-ai:
     model: ${ELECTRICAL_AI_MODEL:}
     connect-timeout: ${ELECTRICAL_AI_CONNECT_TIMEOUT:5s}
     read-timeout: ${ELECTRICAL_AI_READ_TIMEOUT:30s}
+    max-retries: ${ELECTRICAL_AI_MAX_RETRIES:2}
+    retry-initial-delay: ${ELECTRICAL_AI_RETRY_INITIAL_DELAY:500ms}

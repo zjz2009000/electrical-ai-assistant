@@ -15,6 +15,8 @@ public class RequirementAiProperties {
     private String model;
     private Duration connectTimeout = Duration.ofSeconds(5);
     private Duration readTimeout = Duration.ofSeconds(30);
+    private Integer maxRetries = 2;
+    private Duration retryInitialDelay = Duration.ofMillis(500);
 
     public Boolean getEnabled() { return enabled; }
     public void setEnabled(Boolean enabled) { this.enabled = enabled; }
@@ -28,6 +30,18 @@ public class RequirementAiProperties {
     public void setConnectTimeout(Duration connectTimeout) { this.connectTimeout = connectTimeout; }
     public Duration getReadTimeout() { return readTimeout; }
     public void setReadTimeout(Duration readTimeout) { this.readTimeout = readTimeout; }
+
+    public Integer getMaxRetries() { return maxRetries; }
+    public void setMaxRetries(Integer maxRetries) { this.maxRetries = maxRetries; }
+    public Duration getRetryInitialDelay() { return retryInitialDelay; }
+    public void setRetryInitialDelay(Duration retryInitialDelay) { this.retryInitialDelay = retryInitialDelay; }
+
+    public void validateRetryConfiguration() {
+        if (connectTimeout == null || connectTimeout.isZero() || connectTimeout.isNegative()) throw new IllegalArgumentException("AI connect-timeout must be positive.");
+        if (readTimeout == null || readTimeout.isZero() || readTimeout.isNegative()) throw new IllegalArgumentException("AI read-timeout must be positive.");
+        if (maxRetries == null || maxRetries < 0 || maxRetries > 5) throw new IllegalArgumentException("AI max-retries must be between 0 and 5.");
+        if (retryInitialDelay == null || retryInitialDelay.isNegative() || retryInitialDelay.compareTo(Duration.ofSeconds(10)) > 0) throw new IllegalArgumentException("AI retry-initial-delay must be between 0 and 10s.");
+    }
 
     public Boolean isConfigured() {
         return Boolean.TRUE.equals(enabled) && hasText(baseUrl) && hasText(apiKey) && hasText(model);
