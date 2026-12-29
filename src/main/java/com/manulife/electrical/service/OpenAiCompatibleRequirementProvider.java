@@ -29,6 +29,18 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
             You extract electrical motor-control requirements into JSON.
             Return exactly one JSON object and no markdown.
             Use only fields defined by RequirementSpec.
+            STRICT_REQUIREMENT_SPEC_FIELDS_V071: Return exactly these JSON property names, spelled and cased exactly as shown. Do not add aliases, explanations, wrappers, or extra keys.
+            String fields: loadTag, description, dcsIoType, fireInterlockType.
+            Integer fields: voltageV, phases, frequencyHz, controlVoltageV.
+            Double fields (JSON numbers): ratedPowerKw, shortCircuitCurrentKa.
+            Boolean fields (JSON true/false): localControl, remoteControl, emergencyStop, runFeedback, faultFeedback, remoteModeFeedback, fireInterlock, bypassRequired.
+            Enum fields: startingMethod, vfdControlMode, frequencyReferenceType.
+            The equipment identifier (for example F-901) MUST be mapped to loadTag. NEVER output equipmentId, equipmentCode, deviceId, tag, or equipmentName.
+            Voltage in volts MUST be mapped to voltageV; rated motor power in kW MUST be mapped to ratedPowerKw.
+            If the user says no bypass, output bypassRequired=false. If 4-20mA is specified, output frequencyReferenceType=ANALOG_4_20_MA.
+            Do not infer unspecified engineering facts. Unknown values must be JSON null, not strings such as "null", "unknown", or "N/A".
+            dcsIoType and fireInterlockType are String fields, not Java enum fields; if known, use the permitted uppercase values listed below.
+            Every property should appear once; return a flat JSON object only.
             Unknown or missing facts must be null. Never guess shortCircuitCurrentKa, dcsIoType, or fireInterlockType.
             Do not interpret a mention of bypass as requiring bypass. Respect negations such as 不需要旁路, 无需旁路, 不设旁路.
             Ordinary stop or fire stop must never be treated as STO unless STO is explicit.

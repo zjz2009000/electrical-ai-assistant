@@ -13,6 +13,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 
 import java.util.Map;
 
@@ -43,7 +44,26 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(RequirementProviderException.class)
     public ResponseEntity<Map<String, Object>> aiProviderError(RequirementProviderException ex) {
-        log.warn("AI provider request failed: {}", ex.getMessage());
+        Throwable cause = ex;
+        while (cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+
+        if (cause instanceof UnrecognizedPropertyException jsonEx) {
+            log.warn(
+                    "AI JSON validation failed: unknownField={}, targetType={}",
+                    jsonEx.getPropertyName(),
+                    jsonEx.getReferringClass() == null
+                            ? "unknown"
+                            : jsonEx.getReferringClass().getSimpleName()
+            );
+        } else {
+            log.warn(
+                    "AI provider request failed: type={}, rootCauseType={}",
+                    ex.getClass().getSimpleName(),
+                    cause.getClass().getSimpleName()
+            );
+        }
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(error("AI_PROVIDER_ERROR", "AI Provider调用失败，请稍后重试或使用RULE模式。"));
     }
     @ExceptionHandler(Exception.class)
