@@ -13,6 +13,8 @@ public class RequirementAiProperties {
     private String baseUrl;
     private String apiKey;
     private String model;
+    private String provider = "OPENAI_COMPATIBLE";
+    private String authType = "BEARER";
     private Duration connectTimeout = Duration.ofSeconds(5);
     private Duration readTimeout = Duration.ofSeconds(30);
     private Integer maxRetries = 2;
@@ -24,6 +26,17 @@ public class RequirementAiProperties {
     public void setBaseUrl(String baseUrl) { this.baseUrl = baseUrl; }
     public String getApiKey() { return apiKey; }
     public void setApiKey(String apiKey) { this.apiKey = apiKey; }
+    public String getProvider() { return provider; }
+    public void setProvider(String provider) { this.provider = provider; }
+    public String getAuthType() { return authType; }
+    public void setAuthType(String authType) { this.authType = authType; }
+    public void validateProviderConfiguration() {
+        if (!"AZURE_OPENAI".equals(provider) && !"OPENAI_COMPATIBLE".equals(provider)) throw new IllegalArgumentException("Unsupported AI provider.");
+        if (!"API_KEY".equals(authType) && !"BEARER".equals(authType)) throw new IllegalArgumentException("Unsupported AI auth-type.");
+        if ("AZURE_OPENAI".equals(provider) && !"API_KEY".equals(authType)) throw new IllegalArgumentException("Azure OpenAI Phase 2 requires API_KEY auth-type.");
+        if ("AZURE_OPENAI".equals(provider) && (baseUrl == null || !baseUrl.trim().startsWith("https://"))) throw new IllegalArgumentException("Azure OpenAI requires an HTTPS base-url.");
+        if ("AZURE_OPENAI".equals(provider) && !baseUrl.trim().replaceAll("/+$", "").endsWith("/openai/v1")) throw new IllegalArgumentException("Azure OpenAI requires a /openai/v1 base-url.");
+    }
     public String getModel() { return model; }
     public void setModel(String model) { this.model = model; }
     public Duration getConnectTimeout() { return connectTimeout; }

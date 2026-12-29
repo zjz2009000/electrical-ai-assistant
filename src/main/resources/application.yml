@@ -41,6 +41,8 @@ electrical-ai:
     base-url: ${ELECTRICAL_AI_BASE_URL:}
     api-key: ${ELECTRICAL_AI_API_KEY:}
     model: ${ELECTRICAL_AI_MODEL:}
+    provider: ${ELECTRICAL_AI_PROVIDER:OPENAI_COMPATIBLE}
+    auth-type: ${ELECTRICAL_AI_AUTH_TYPE:BEARER}
     connect-timeout: ${ELECTRICAL_AI_CONNECT_TIMEOUT:5s}
     read-timeout: ${ELECTRICAL_AI_READ_TIMEOUT:30s}
     max-retries: ${ELECTRICAL_AI_MAX_RETRIES:2}

@@ -19,7 +19,7 @@ public class AiProviderStatusService {
         return new AiProviderStatus(
                 properties.getEnabled(),
                 properties.isConfigured(),
-                "OPENAI_COMPATIBLE",
+                properties.getProvider(),
                 properties.getModel(),
                 endpointHost(),
                 Math.toIntExact(properties.getConnectTimeout().toSeconds()),

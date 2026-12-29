@@ -68,6 +68,7 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
         if (requirement == null || requirement.isBlank()) throw new IllegalArgumentException("requirement不能为空。");
         if (!isAvailable()) throw new RequirementProviderUnavailableException("AI Provider未启用或配置不完整。");
         properties.validateRetryConfiguration();
+        properties.validateProviderConfiguration();
         try {
             String requestBody = transportMapper.writeValueAsString(Map.of(
                     "model", properties.getModel(),
@@ -78,12 +79,16 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
                             Map.of("role", "user", "content", requirement)
                     )
             ));
-            HttpRequest request = HttpRequest.newBuilder(resolveEndpoint())
+            HttpRequest.Builder requestBuilder = HttpRequest.newBuilder(resolveEndpoint())
                     .timeout(properties.getReadTimeout())
-                    .header("Authorization", "Bearer " + properties.getApiKey())
+
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(requestBody, StandardCharsets.UTF_8))
-                    .build();
+                    ;
+            // AZURE_OPENAI_PHASE2: never log the key or its request header.
+            if ("API_KEY".equals(properties.getAuthType())) requestBuilder.header("api-key", properties.getApiKey());
+            else requestBuilder.header("Authorization", "Bearer " + properties.getApiKey());
+            HttpRequest request = requestBuilder.build();
             HttpResponse<String> response = sendWithRetry(request);
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw new RequirementProviderException("AI Provider调用失败，HTTP " + response.statusCode() + "。");
@@ -115,11 +120,11 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
         }
     }
     private URI resolveEndpoint() {
-        String baseUrl = properties.getBaseUrl().trim();
-        if (baseUrl.endsWith("/v1/chat/completions")) return URI.create(baseUrl);
-        return URI.create((baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl) + "/v1/chat/completions");
+        String baseUrl = properties.getBaseUrl().trim().replaceAll("/+$", "");
+        if (baseUrl.endsWith("/chat/completions")) return URI.create(baseUrl);
+        if (baseUrl.endsWith("/openai/v1")) return URI.create(baseUrl + "/chat/completions");
+        return URI.create(baseUrl + "/v1/chat/completions");
     }
-
     private String extractContent(String responseBody) throws JsonProcessingException {
         JsonNode root = transportMapper.readTree(responseBody);
         JsonNode content = root.path("choices").path(0).path("message").path("content");
