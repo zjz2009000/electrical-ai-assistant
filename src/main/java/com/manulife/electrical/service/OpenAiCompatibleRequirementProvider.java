@@ -46,6 +46,7 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
             Every property should appear once; return a flat JSON object only.
             Unknown or missing facts must be null. Never guess shortCircuitCurrentKa, dcsIoType, or fireInterlockType.
             PHASE_071_BOOLEAN_NULL: For Boolean fields, output true only when the requirement explicitly asks for the function, and false only when it explicitly excludes it (for example no bypass or no emergency stop). If a Boolean function is not mentioned at all, output null. Never output false merely because a function is not mentioned.
+            PHASE_071_DCS_REMOTE: Set remoteControl=true when the requirement says the motor is controlled or started/stopped by DCS or PLC, or specifies DCS/PLC control signals or the DCS IO signal type (for example DCS signals use 24VDC wet contacts, or DCS DO start/stop), unless those signals are explicitly only feedback. If DCS is mentioned only for run/fault/status feedback, do not set remoteControl to true from that alone. If the requirement says local control only, set remoteControl=false.
             Do not interpret a mention of bypass as requiring bypass. Respect negations such as 不需要旁路, 无需旁路, 不设旁路.
             Ordinary stop or fire stop must never be treated as STO unless STO is explicit.
             Enum values:
