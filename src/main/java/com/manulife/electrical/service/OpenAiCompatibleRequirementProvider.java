@@ -11,6 +11,9 @@ import com.manulife.electrical.model.RequirementProviderType;
 import com.manulife.electrical.model.RequirementSpec;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.util.concurrent.TimeUnit;
 
 import java.io.IOException;
 import java.net.URI;
@@ -57,13 +60,23 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
     private final ObjectMapper transportMapper;
     private final ObjectMapper strictMapper;
     private final HttpClient httpClient;
+    private final MeterRegistry meterRegistry;
 
+    // PHASE_071_PROVIDER_METRICS: keep existing constructors for tests and direct callers.
     @Autowired
+    public OpenAiCompatibleRequirementProvider(RequirementAiProperties properties, RequirementSpecValidator validator, ObjectMapper objectMapper, MeterRegistry registry) {
+        this(properties, validator, objectMapper, HttpClient.newBuilder().connectTimeout(properties.getConnectTimeout()).build(), registry);
+    }
+
     public OpenAiCompatibleRequirementProvider(RequirementAiProperties properties, RequirementSpecValidator validator, ObjectMapper objectMapper) {
-        this(properties, validator, objectMapper, HttpClient.newBuilder().connectTimeout(properties.getConnectTimeout()).build());
+        this(properties, validator, objectMapper, HttpClient.newBuilder().connectTimeout(properties.getConnectTimeout()).build(), new SimpleMeterRegistry());
     }
 
     OpenAiCompatibleRequirementProvider(RequirementAiProperties properties, RequirementSpecValidator validator, ObjectMapper objectMapper, HttpClient httpClient) {
+        this(properties, validator, objectMapper, httpClient, new SimpleMeterRegistry());
+    }
+
+    OpenAiCompatibleRequirementProvider(RequirementAiProperties properties, RequirementSpecValidator validator, ObjectMapper objectMapper, HttpClient httpClient, MeterRegistry registry) {
         this.properties = properties;
         this.validator = validator;
         this.transportMapper = objectMapper;
@@ -71,6 +84,7 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
                 .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .enable(DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS);
         this.httpClient = httpClient;
+        this.meterRegistry = registry;
     }
 
     public Boolean isAvailable() { return properties.isConfigured(); }
@@ -81,6 +95,12 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
         if (!isAvailable()) throw new RequirementProviderUnavailableException("AI Provider未启用或配置不完整。");
         properties.validateRetryConfiguration();
         properties.validateProviderConfiguration();
+        long providerStartNanos = System.nanoTime();
+        Integer[] attempts = {0};
+        Integer httpStatus = null;
+        Long promptTokens = null;
+        Long completionTokens = null;
+        String outcome = "unknown";
         try {
             String requestBody = transportMapper.writeValueAsString(Map.of(
                     "model", properties.getModel(),
@@ -101,35 +121,63 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
             if ("API_KEY".equals(properties.getAuthType())) requestBuilder.header("api-key", properties.getApiKey());
             else requestBuilder.header("Authorization", "Bearer " + properties.getApiKey());
             HttpRequest request = requestBuilder.build();
-            HttpResponse<String> response = sendWithRetry(request);
+            HttpResponse<String> response = sendWithRetry(request, attempts);
+            httpStatus = response.statusCode();
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw new RequirementProviderException("AI Provider调用失败，HTTP " + response.statusCode() + "。");
             }
+            JsonNode usage = transportMapper.readTree(response.body()).path("usage");
+            promptTokens = tokenCount(usage.path("prompt_tokens"));
+            completionTokens = tokenCount(usage.path("completion_tokens"));
             RequirementSpec spec = strictMapper.readValue(extractContent(response.body()), RequirementSpec.class);
             validator.requireValid(spec);
+            outcome = "success";
             return new RequirementParseResult(spec, new RequirementParseMetadata(
                     RequirementProviderType.OPENAI_COMPATIBLE, properties.getModel(), false, List.of()));
         } catch (RequirementProviderException | IllegalArgumentException ex) {
+            outcome = "provider_error";
             throw ex;
         } catch (InterruptedException ex) {
+            outcome = "interrupted";
             Thread.currentThread().interrupt();
             throw new RequirementProviderException("AI Provider调用被中断。", ex);
         } catch (IOException ex) {
+            outcome = "io_or_json_error";
             throw new RequirementProviderException("AI Provider调用或响应解析失败。", ex);
+        } finally {
+            recordMetrics(outcome, httpStatus, attempts[0], System.nanoTime() - providerStartNanos, promptTokens, completionTokens);
         }
     }
 
     // PHASE_071_RETRY: retry only transient HTTP statuses, not arbitrary I/O errors.
-    private HttpResponse<String> sendWithRetry(HttpRequest request) throws IOException, InterruptedException {
+    private HttpResponse<String> sendWithRetry(HttpRequest request, Integer[] attempts) throws IOException, InterruptedException {
         Integer maxRetries = properties.getMaxRetries();
         Duration delay = properties.getRetryInitialDelay();
         for (Integer attempt = 0; ; attempt++) {
+            attempts[0]++;
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             Integer status = response.statusCode();
             if (attempt >= maxRetries || (status != 429 && status != 502 && status != 503 && status != 504)) return response;
             Long waitMillis = Math.min(10000L, delay.toMillis() * (1L << attempt));
             if (waitMillis > 0) Thread.sleep(waitMillis);
         }
+    }
+    private Long tokenCount(JsonNode value) {
+        return value.isIntegralNumber() && value.canConvertToLong() && value.longValue() >= 0 ? value.longValue() : null;
+    }
+
+    private void recordMetrics(String outcome, Integer status, Integer attempts, Long elapsedNanos, Long promptTokens, Long completionTokens) {
+        String category = status == null ? "no_http_response" : status == 401 || status == 403 ? "auth"
+                : status == 429 ? "rate_limit" : status >= 500 ? "server_error"
+                : status >= 400 ? "client_error" : "http_success";
+        String provider = "AZURE_OPENAI".equals(properties.getProvider()) ? "AZURE_OPENAI" : "OPENAI_COMPATIBLE";
+        io.micrometer.core.instrument.Timer.builder("electrical.ai.provider.duration")
+                .tag("provider", provider).tag("outcome", outcome).tag("httpCategory", category)
+                .register(meterRegistry).record(elapsedNanos, TimeUnit.NANOSECONDS);
+        meterRegistry.counter("electrical.ai.provider.requests", "provider", provider, "outcome", outcome, "httpCategory", category).increment();
+        if (attempts > 1) meterRegistry.counter("electrical.ai.provider.retries", "provider", provider).increment(attempts - 1);
+        if (promptTokens != null) meterRegistry.counter("electrical.ai.provider.tokens", "provider", provider, "type", "prompt").increment(promptTokens);
+        if (completionTokens != null) meterRegistry.counter("electrical.ai.provider.tokens", "provider", provider, "type", "completion").increment(completionTokens);
     }
     private URI resolveEndpoint() {
         String baseUrl = properties.getBaseUrl().trim().replaceAll("/+$", "");
