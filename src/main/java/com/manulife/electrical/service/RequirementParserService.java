@@ -26,11 +26,11 @@ public class RequirementParserService {
         Integer controlVoltage = lower.contains("dc24") || lower.contains("24v") ? 24 : 220;
         Boolean local = text.contains("就地") || text.contains("现场");
         Boolean remote = text.contains("远程") || text.contains("远方") || lower.contains("dcs") || lower.contains("plc");
-        Boolean emergencyStop = text.contains("急停");
+        Boolean emergencyStop = parseEmergencyStop(text);
         Boolean runFeedback = text.contains("运行反馈") || text.contains("运行状态") || text.contains("运行");
         Boolean faultFeedback = text.contains("故障反馈") || text.contains("故障状态") || text.contains("故障");
         Boolean remoteModeFeedback = text.contains("远方状态") || text.contains("远程状态");
-        Boolean fireInterlock = text.contains("消防") || text.contains("火灾联锁");
+        Boolean fireInterlock = parseFireInterlock(text);
         Boolean bypassRequired = parseBypassRequired(text);
         FrequencyReferenceType frequencyReference = frequencyReference(text, lower);
         VfdControlMode vfdControlMode = lower.contains("三线") || text.contains("启停脉冲") ? VfdControlMode.THREE_WIRE_PULSE : VfdControlMode.TWO_WIRE_MAINTAINED;
@@ -149,6 +149,19 @@ public class RequirementParserService {
                 || text.contains("带旁路接触器")
                 || text.contains("设置旁路")
                 || text.contains("切换旁路");
+    }
+    // PHASE_071_RULE_NEGATION: explicit negation wins, same style as parseBypassRequired; otherwise the original keyword rule.
+    private Boolean parseEmergencyStop(String text) {
+        Boolean negated = text.contains("不需要急停") || text.contains("无需急停") || text.contains("不要急停") || text.contains("不设急停")
+                || text.contains("不设置急停") || text.contains("不带急停") || text.contains("无急停") || text.contains("取消急停");
+        if (negated) return false;
+        return text.contains("急停");
+    }
+    private Boolean parseFireInterlock(String text) {
+        Boolean negated = text.contains("不需要消防") || text.contains("无需消防") || text.contains("不要消防") || text.contains("不设消防")
+                || text.contains("不设置消防") || text.contains("不带消防") || text.contains("无消防联锁") || text.contains("取消消防联锁");
+        if (negated) return false;
+        return text.contains("消防") || text.contains("火灾联锁");
     }
     private FrequencyReferenceType frequencyReference(String text, String lower) {
         if (text.contains("4-20") || text.contains("4～20") || text.contains("4~20")) return FrequencyReferenceType.ANALOG_4_20_MA;
