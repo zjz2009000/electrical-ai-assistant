@@ -45,6 +45,7 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
             dcsIoType and fireInterlockType are String fields, not Java enum fields; if known, use the permitted uppercase values listed below.
             Every property should appear once; return a flat JSON object only.
             Unknown or missing facts must be null. Never guess shortCircuitCurrentKa, dcsIoType, or fireInterlockType.
+            PHASE_071_BOOLEAN_NULL: For Boolean fields, output true only when the requirement explicitly asks for the function, and false only when it explicitly excludes it (for example no bypass or no emergency stop). If a Boolean function is not mentioned at all, output null. Never output false merely because a function is not mentioned.
             Do not interpret a mention of bypass as requiring bypass. Respect negations such as 不需要旁路, 无需旁路, 不设旁路.
             Ordinary stop or fire stop must never be treated as STO unless STO is explicit.
             Enum values:
