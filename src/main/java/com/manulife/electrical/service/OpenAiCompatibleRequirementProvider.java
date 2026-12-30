@@ -95,7 +95,7 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
         if (!isAvailable()) throw new RequirementProviderUnavailableException("AI Provider未启用或配置不完整。");
         properties.validateRetryConfiguration();
         properties.validateProviderConfiguration();
-        long providerStartNanos = System.nanoTime();
+        Long providerStartNanos = System.nanoTime();
         Integer[] attempts = {0};
         Integer httpStatus = null;
         Long promptTokens = null;
@@ -145,7 +145,7 @@ public class OpenAiCompatibleRequirementProvider implements RequirementProvider 
             outcome = "io_or_json_error";
             throw new RequirementProviderException("AI Provider调用或响应解析失败。", ex);
         } finally {
-            recordMetrics(outcome, httpStatus, attempts[0], System.nanoTime() - providerStartNanos, promptTokens, completionTokens);
+            try { recordMetrics(outcome, httpStatus, attempts[0], System.nanoTime() - providerStartNanos, promptTokens, completionTokens); } catch (RuntimeException metricsEx) { /* PHASE_071_METRICS_HARDENING: metrics must never mask the provider result */ }
         }
     }
 

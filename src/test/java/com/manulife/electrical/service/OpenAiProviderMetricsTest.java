@@ -53,6 +53,40 @@ class OpenAiProviderMetricsTest {
         } finally { server.stop(0); }
     }
 
+    // PHASE_071_METRICS_HARDENING: non-retryable status and no-HTTP-response paths.
+    @Test void doesNotRetryClientErrorAndTagsClientError() throws Exception {
+        AtomicInteger calls = new AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1/chat/completions", exchange -> {
+            calls.incrementAndGet();
+            byte[] bytes = "bad request".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(400, bytes.length);
+            try (var out = exchange.getResponseBody()) { out.write(bytes); }
+        });
+        server.start();
+        try {
+            var registry = new SimpleMeterRegistry();
+            var provider = new OpenAiCompatibleRequirementProvider(properties(server.getAddress().getPort()), new RequirementSpecValidator(), new ObjectMapper(), java.net.http.HttpClient.newHttpClient(), registry);
+            assertThatThrownBy(() -> provider.parse("test")).isInstanceOf(RequirementProviderException.class);
+            assertThat(calls.get()).isEqualTo(1);
+            assertThat(registry.find("electrical.ai.provider.requests").tag("outcome", "provider_error").tag("httpCategory", "client_error").counter().count()).isEqualTo(1.0);
+            assertThat(registry.find("electrical.ai.provider.retries").counter()).isNull();
+            assertThat(registry.find("electrical.ai.provider.tokens").counter()).isNull();
+        } finally { server.stop(0); }
+    }
+
+    @Test void recordsNoHttpResponseWhenConnectionRefused() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        Integer port = server.getAddress().getPort();
+        server.stop(0);
+        var registry = new SimpleMeterRegistry();
+        var provider = new OpenAiCompatibleRequirementProvider(properties(port), new RequirementSpecValidator(), new ObjectMapper(), java.net.http.HttpClient.newHttpClient(), registry);
+        assertThatThrownBy(() -> provider.parse("test")).isInstanceOf(RequirementProviderException.class);
+        assertThat(registry.find("electrical.ai.provider.requests").tag("outcome", "io_or_json_error").tag("httpCategory", "no_http_response").counter().count()).isEqualTo(1.0);
+        assertThat(registry.find("electrical.ai.provider.duration").timer().count()).isEqualTo(1L);
+        assertThat(registry.find("electrical.ai.provider.retries").counter()).isNull();
+    }
+
     private RequirementAiProperties properties(Integer port) {
         var p = new RequirementAiProperties();
         p.setEnabled(true); p.setBaseUrl("http://127.0.0.1:" + port); p.setApiKey("fake-test-key"); p.setModel("mock");
