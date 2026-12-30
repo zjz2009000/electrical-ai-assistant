@@ -41,7 +41,7 @@ public class RequirementParserService {
         return new DrawingSpec(method == StartingMethod.DOL ? "MOTOR_DOL_LR_V2" : "MOTOR_VFD_LR", "ENTERPRISE_ELECTRICAL_V1",
                 "ELEC-" + tag + "-001", tag + " 电机控制原理图", "A3", "P0", tag, inferDescription(text), voltage, 3, 50,
                 power, method, controlVoltage, local, remote, emergencyStop, runFeedback, faultFeedback, remoteModeFeedback, fireInterlock,
-                bypassRequired, devices, flattenNets(nets), nets, List.copyOf(openQuestions(power, local, remote, method, fireInterlock, frequencyReference)));
+                bypassRequired, devices, flattenNets(nets), nets, List.copyOf(openQuestions(power, local, remote, method, fireInterlock, frequencyReference, bypassRequired)));
     }
 
     private List<DeviceSpec> buildDevices(StartingMethod method, Double power, Integer voltage, Integer controlVoltage, Boolean local, Boolean remote,
@@ -171,7 +171,7 @@ public class RequirementParserService {
         return FrequencyReferenceType.UNCONFIRMED;
     }
 
-    private List<OpenQuestion> openQuestions(Double power, Boolean local, Boolean remote, StartingMethod method, Boolean fireInterlock, FrequencyReferenceType frequencyReference) {
+    private List<OpenQuestion> openQuestions(Double power, Boolean local, Boolean remote, StartingMethod method, Boolean fireInterlock, FrequencyReferenceType frequencyReference, Boolean bypassRequired) {
         List<OpenQuestion> questions = new ArrayList<>();
         if (power == null) questions.add(new OpenQuestion("ratedPowerKw", "请确认电机额定功率，单位kW。", Severity.BLOCKING));
         if (!local && !remote) questions.add(new OpenQuestion("controlMode", "请确认就地、远程或就地/远程控制。", Severity.BLOCKING));
@@ -179,6 +179,8 @@ public class RequirementParserService {
         if (Boolean.TRUE.equals(remote) && false) questions.add(new OpenQuestion("dcsIoType", "请确认DCS DI/DO是干接点还是24VDC湿接点。", Severity.BLOCKING));
         if (method == StartingMethod.VFD && fireInterlock) questions.add(new OpenQuestion("fireInterlockType", "请确认消防停机使用普通DI还是STO；STO安全功能需另行进行风险评估。", Severity.BLOCKING));
         if (method == StartingMethod.VFD && frequencyReference == FrequencyReferenceType.UNCONFIRMED) questions.add(new OpenQuestion("frequencyReferenceType", "请确认频率给定方式：4-20mA、0-10V、现场总线或本地面板。", Severity.BLOCKING));
+        // PHASE_071_BYPASS_OPEN_QUESTION: KM_BP coil is listed but bypass power path / coil control is not generated yet; force manual design.
+        if (Boolean.TRUE.equals(bypassRequired)) questions.add(new OpenQuestion("bypassRequired", "旁路回路（KM-BP主回路、切换逻辑与互锁）尚未自动生成，请人工设计并确认。", Severity.BLOCKING));
         return questions;
     }
 
